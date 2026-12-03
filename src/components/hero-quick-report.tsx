@@ -1,0 +1,452 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  CheckCircle2,
+  Copy,
+  LocateFixed,
+  MapPin,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import type { OsmSearchCandidate } from "@/lib/geo/osm";
+
+async function compressQuickPhoto(file: File): Promise<File> {
+  if (file.size <= 1.2 * 1024 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) =>
+      canvas.toBlob(r, "image/jpeg", 0.84)
+    );
+    bitmap.close();
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), {
+      type: "image/jpeg",
+    });
+  } catch {
+    return file;
+  }
+}
+
+export function HeroQuickReport() {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [roadName, setRoadName] = useState("");
+  const [osmQuery, setOsmQuery] = useState("");
+  const [osmMatches, setOsmMatches] = useState<OsmSearchCandidate[]>([]);
+  const [searchingOsm, setSearchingOsm] = useState(false);
+
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [created, setCreated] = useState<{
+    incidentNumber: string;
+    privateAccessToken: string;
+    status: string;
+  } | null>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setError(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
+      setError("Use a JPEG, PNG, or WebP photograph.");
+      return;
+    }
+    const processed = await compressQuickPhoto(f);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPhoto(processed);
+    setPreviewUrl(URL.createObjectURL(processed));
+  }
+
+  function handleDetectGps() {
+    if (!navigator.geolocation) {
+      setGpsStatus("Browser GPS unavailable. Search your street on OSM below.");
+      return;
+    }
+    setLocating(true);
+    setGpsStatus("Capturing GPS coordinates...");
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const latStr = pos.coords.latitude.toFixed(6);
+        const lngStr = pos.coords.longitude.toFixed(6);
+        setLat(latStr);
+        setLng(lngStr);
+        setGpsStatus(`GPS locked (±${Math.round(pos.coords.accuracy)}m)`);
+        setLocating(false);
+
+        try {
+          const osmRes = await fetch(`/api/geo/osm?lat=${latStr}&lng=${lngStr}`);
+          if (osmRes.ok) {
+            const osmData = await osmRes.json();
+            if (osmData?.curated?.roadName && !roadName) {
+              setRoadName(osmData.curated.roadName);
+              setGpsStatus(
+                `GPS locked · OSM: ${osmData.curated.roadName}${osmData.curated.municipality ? `, ${osmData.curated.municipality}` : ""}`
+              );
+            }
+          }
+        } catch {
+          // Non-blocking OSM curation
+        }
+      },
+      () => {
+        setGpsStatus(
+          "GPS denied—search your street on OpenStreetMap below or use Full Map Picker."
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 9000 }
+    );
+  }
+
+  async function handleOsmQuickSearch() {
+    if (osmQuery.trim().length < 2) return;
+    setSearchingOsm(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/geo/osm?q=${encodeURIComponent(osmQuery.trim())}`
+      );
+      const data = (await res.json()) as { results?: OsmSearchCandidate[] };
+      const list = data.results ?? [];
+      setOsmMatches(list);
+      if (list[0]) {
+        setLat(list[0].latitude.toFixed(6));
+        setLng(list[0].longitude.toFixed(6));
+        if (list[0].roadName) setRoadName(list[0].roadName);
+        setGpsStatus(`OSM pinned: ${list[0].roadName || list[0].displayName}`);
+      } else {
+        setGpsStatus("No street match found on OpenStreetMap.");
+      }
+    } catch {
+      setGpsStatus("OpenStreetMap lookup failed. Try entering coordinates.");
+    } finally {
+      setSearchingOsm(false);
+    }
+  }
+
+  async function handleQuickSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!photo) {
+      setError("Capture or upload a damaged road photo first.");
+      fileRef.current?.click();
+      return;
+    }
+
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+    if (
+      !Number.isFinite(latNum) ||
+      !Number.isFinite(lngNum) ||
+      (latNum === 0 && lngNum === 0)
+    ) {
+      setError(
+        "Tap 'Detect GPS' or locate your street on OpenStreetMap before submitting."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      fd.append("image", photo);
+      fd.append("latitude", String(latNum));
+      fd.append("longitude", String(lngNum));
+      if (roadName.trim()) fd.append("roadName", roadName.trim());
+
+      const res = await fetch("/api/incidents", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed submitting report.");
+
+      setCreated({
+        incidentNumber: data.incidentNumber,
+        privateAccessToken: data.privateAccessToken,
+        status: data.incident.status,
+      });
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed submitting quick report."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (created) {
+    return (
+      <div className="rounded-2xl border border-emerald-400/30 bg-white p-5 sm:p-6 text-[#111214] shadow-2xl space-y-4">
+        <div className="flex items-start gap-2.5">
+          <CheckCircle2
+            className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-700">
+              PINNED TO OPENSTREETMAP REGISTRY
+            </p>
+            <h2 className="text-lg font-semibold">{created.incidentNumber}</h2>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs space-y-1">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            PRIVATE ACCESS CODE (SAVE NOW)
+          </p>
+          <p className="font-mono text-sm font-bold break-all">
+            {created.privateAccessToken}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(created.privateAccessToken);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-xs font-semibold text-[#111214] hover:bg-zinc-100 cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy Code
+              </>
+            )}
+          </button>
+          <Link
+            href={`/incidents/${created.incidentNumber}`}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#e11d2e] px-4 text-xs font-semibold text-white hover:bg-[#be1222]"
+          >
+            Escalate &amp; Track
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCreated(null);
+            setPhoto(null);
+            setPreviewUrl(null);
+            setRoadName("");
+          }}
+          className="text-xs font-medium text-zinc-500 hover:text-[#111214] underline underline-offset-4 cursor-pointer"
+        >
+          Submit another hazard photo
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-white/15 bg-white p-5 sm:p-6 text-[#111214] shadow-2xl">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#e11d2e]">
+            <span className="h-2 w-2 rounded-full bg-[#e11d2e] animate-pulse" />
+            INSTANT FIELD UPLOAD
+          </p>
+          <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
+            Drop Road Photo &amp; Pin Location
+          </h2>
+        </div>
+        <span className="rounded-full bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-semibold text-white">
+          NO LOGIN
+        </span>
+      </div>
+
+      {error ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      <form onSubmit={handleQuickSubmit} className="mt-4 space-y-3" noValidate>
+        <input
+          ref={fileRef}
+          id="hero-photo-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          onChange={handleFileChange}
+          className="visually-hidden"
+        />
+
+        {previewUrl ? (
+          <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt="Selected road hazard preview"
+              className="h-36 w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-black cursor-pointer"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              Replace
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="group relative flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-5 text-center hover:border-[#e11d2e] hover:bg-red-50/30 transition-colors cursor-pointer"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e11d2e] text-white group-hover:scale-105 transition-transform">
+              <Camera className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold text-[#111214]">
+              Tap to Capture or Upload Road Photo
+            </span>
+            <span className="text-xs text-zinc-500">
+              Instant AI damage triage + OpenStreetMap pin
+            </span>
+          </button>
+        )}
+
+        {/* Quick GPS OR OpenStreetMap Street Search */}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleDetectGps}
+            disabled={locating}
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 text-xs font-semibold text-[#111214] hover:bg-zinc-100 cursor-pointer shrink-0"
+          >
+            <LocateFixed className="h-4 w-4 text-[#e11d2e]" aria-hidden="true" />
+            {locating ? "Locating..." : "Detect GPS"}
+          </button>
+          <div className="relative flex-1">
+            <input
+              type="search"
+              aria-label="Search street on OpenStreetMap"
+              value={osmQuery}
+              onChange={(e) => setOsmQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleOsmQuickSearch();
+                }
+              }}
+              placeholder="Or search street on OSM..."
+              className="rw-input min-h-[42px] w-full pl-3 pr-9 text-xs"
+            />
+            <button
+              type="button"
+              onClick={handleOsmQuickSearch}
+              disabled={searchingOsm}
+              aria-label="Search OpenStreetMap street"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {osmMatches.length > 1 ? (
+          <ul className="max-h-28 overflow-auto divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-zinc-50 text-[11px]">
+            {osmMatches.slice(0, 3).map((m, idx) => (
+              <li key={idx}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLat(m.latitude.toFixed(6));
+                    setLng(m.longitude.toFixed(6));
+                    if (m.roadName) setRoadName(m.roadName);
+                    setGpsStatus(`OSM pinned: ${m.roadName || m.displayName}`);
+                    setOsmMatches([]);
+                  }}
+                  className="w-full px-3 py-1.5 text-left hover:bg-white cursor-pointer line-clamp-1"
+                >
+                  {m.displayName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="text"
+            aria-label="Latitude"
+            inputMode="decimal"
+            value={lat}
+            onChange={(e) => setLat(e.target.value)}
+            placeholder="Lat (e.g. -6.2088)"
+            className="rw-input min-h-[40px] w-full px-3 font-mono text-xs"
+          />
+          <input
+            type="text"
+            aria-label="Longitude"
+            inputMode="decimal"
+            value={lng}
+            onChange={(e) => setLng(e.target.value)}
+            placeholder="Lng (e.g. 106.8456)"
+            className="rw-input min-h-[40px] w-full px-3 font-mono text-xs"
+          />
+        </div>
+
+        {gpsStatus ? (
+          <p role="status" className="text-[11px] font-medium text-emerald-800">
+            {gpsStatus}
+          </p>
+        ) : null}
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#e11d2e] px-5 text-sm font-semibold text-white hover:bg-[#be1222] disabled:opacity-50 cursor-pointer"
+          >
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            {submitting ? "Uploading & Triaging..." : "Publish Hazard Report"}
+          </button>
+          <Link
+            href="/report"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-zinc-300 px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+          >
+            Full Map Picker
+          </Link>
+        </div>
+      </form>
+    </div>
+  );
+}
