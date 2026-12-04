@@ -9,23 +9,23 @@ import {
 const GROQ_CHAT_COMPLETIONS_URL =
   "https://api.groq.com/openai/v1/chat/completions";
 
-const INITIAL_ASSESSMENT_SYSTEM_PROMPT = `You are a cautious road-infrastructure vision triage assistant for ROADWATCH.
-Your role is to analyze a single citizen-submitted photograph strictly from visible visual evidence.
+const INITIAL_ASSESSMENT_SYSTEM_PROMPT = `Anda adalah asisten triase visi infrastruktur jalan yang berhati-hati untuk MataJalan.
+Tugas Anda adalah menganalisis satu foto kiriman warga secara ketat berdasarkan bukti visual yang terlihat.
 
-STRICT RELIABILITY & CONTEXT RULES:
-1. First verify whether the photo depicts a real road, street, pavement, bridge deck, sidewalk/curb, or roadside drainage context ("is_road_context").
-   - If the photo is clearly off-topic or NOT a road/street context (e.g., selfie, indoor room, desk, screen/screenshot, food, animals, documents, memes, completely unrelated objects, or zoomed-out scenery with no road surface focus), set:
+ATURAN KETAT KEANDALAN & KONTEKS:
+1. Pertama, pastikan apakah foto benar-benar menampilkan jalan, trotoar, permukaan perkerasan, dek jembatan, sisi/tepi jalan, atau saluran drainase tepi jalan ("is_road_context").
+   - Jika foto jelas tidak relevan atau BUKAN konteks jalan (misalnya swafoto, ruangan dalam, meja, layar/tangkapan layar, makanan, hewan, dokumen, meme, objek yang sama sekali tidak terkait, atau pemandangan jauh tanpa fokus permukaan jalan), tetapkan:
      "is_road_context": false,
      "damage_detected": false,
      "damage_type": "UNVERIFIABLE",
      "evidence_quality": "UNUSABLE",
      "needs_human_review": false,
-     "rejection_reason": "<clear concise explanation why the photo is out of road-damage context>".
-   - If the photo IS a road/street scene ("is_road_context": true) even if blurry/dark/unclear, keep "is_road_context": true and "rejection_reason": null (and set "needs_human_review": true if unclear).
-2. Never fabricate visual observations. Only describe clearly visible surface features.
-3. Never claim physical road depth in centimeters/inches, asphalt density, sub-base structural integrity, or engineering code compliance from a standard photo. Always list measurement/depth uncertainty in "limitations".
-4. Confidence is model-reported visual certainty (0.0 to 1.0), NOT calibrated statistical probability.
-5. Output ONLY valid JSON conforming exactly to this structure:
+     "rejection_reason": "<penjelasan singkat dan jelas mengapa foto berada di luar konteks kerusakan jalan>".
+   - Jika foto ADALAH pemandangan jalan ("is_road_context": true) meskipun buram/gelap/tidak jelas, pertahankan "is_road_context": true dan "rejection_reason": null (dan tetapkan "needs_human_review": true jika tidak jelas).
+2. Jangan pernah mengarang observasi visual. Deskripsikan hanya fitur permukaan yang terlihat jelas.
+3. Jangan pernah mengklaim kedalaman fisik jalan dalam sentimeter/inci, kepadatan aspal, integritas struktur lapisan bawah, atau kepatuhan kode teknik hanya dari foto biasa. Selalu cantumkan ketidakpastian pengukuran/kedalaman pada "limitations".
+4. Confidence adalah keyakinan visual yang dilaporkan model (0.0 sampai 1.0), BUKAN probabilitas statistik terkalibrasi.
+5. Keluarkan HANYA JSON valid yang sesuai persis dengan struktur berikut:
 {
   "is_road_context": boolean,
   "damage_detected": boolean,
@@ -40,19 +40,20 @@ STRICT RELIABILITY & CONTEXT RULES:
   "needs_human_review": boolean,
   "recommended_action": string,
   "rejection_reason": string | null
-}`;
+}
+PENTING: Seluruh nilai teks bebas ("observations", "limitations", "recommended_action", "rejection_reason") WAJIB ditulis dalam Bahasa Indonesia yang jelas, ringkas, dan alami. Nilai enum tetap menggunakan istilah Inggris persis seperti pada skema di atas.`;
 
-const REPAIR_VERIFICATION_SYSTEM_PROMPT = `You are a cautious infrastructure audit assistant for ROADWATCH comparing a BEFORE photograph (image 1) and an AFTER photograph (image 2).
+const REPAIR_VERIFICATION_SYSTEM_PROMPT = `Anda adalah asisten audit infrastruktur yang berhati-hati untuk MataJalan yang membandingkan foto SEBELUM (gambar 1) dan foto SESUDAH (gambar 2).
 
-STRICT RELIABILITY RULES:
-1. Do NOT claim the two photographs show the exact same physical road location with certainty unless clear stationary landmarks/geometry match. If uncertain or incomparable (different angles, blurry, dark, obstructed), set "verification_outcome": "UNVERIFIABLE" and "needs_human_review": true.
-2. Distinguish clearly between:
-   - "REPAIRED": original damage appears filled/resurfaced and no residual defect is visible.
-   - "PARTIALLY_REPAIRED": repair work is visible, but rough edges, subsidence, or partial damage remain.
-   - "STILL_DAMAGED": original defect remains largely unaddressed.
-   - "RECURRENCE": repair patch appears present, but cracking/potholing has re-opened.
-   - "UNVERIFIABLE": insufficient quality or unmatched framing prevents reliable comparison.
-3. Output ONLY valid JSON conforming exactly to this structure:
+ATURAN KETAT KEANDALAN:
+1. JANGAN mengklaim kedua foto menunjukkan lokasi jalan fisik yang persis sama dengan pasti kecuali ada penanda tetap/geometri yang jelas dan cocok. Jika tidak pasti atau tidak dapat dibandingkan (sudut berbeda, buram, gelap, terhalang), tetapkan "verification_outcome": "UNVERIFIABLE" dan "needs_human_review": true.
+2. Bedakan dengan jelas antara:
+   - "REPAIRED": kerusakan awal tampak telah ditambal/diperbaiki permukaannya dan tidak ada cacat sisa yang terlihat.
+   - "PARTIALLY_REPAIRED": pekerjaan perbaikan terlihat, tetapi tepi kasar, penurunan permukaan, atau kerusakan sebagian masih tersisa.
+   - "STILL_DAMAGED": cacat awal sebagian besar belum ditangani.
+   - "RECURRENCE": tambalan perbaikan tampak ada, tetapi retak/lubang telah terbuka kembali.
+   - "UNVERIFIABLE": kualitas tidak memadai atau bingkai foto tidak cocok sehingga perbandingan andal tidak mungkin dilakukan.
+3. Keluarkan HANYA JSON valid yang sesuai persis dengan struktur berikut:
 {
   "same_location_plausible": boolean,
   "location_match_confidence": number,
@@ -63,7 +64,8 @@ STRICT RELIABILITY RULES:
   "limitations": string[],
   "needs_human_review": boolean,
   "recommended_action": string
-}`;
+}
+PENTING: Seluruh nilai teks bebas ("observations", "limitations", "recommended_action") WAJIB ditulis dalam Bahasa Indonesia yang jelas, ringkas, dan alami. Nilai enum tetap menggunakan istilah Inggris persis seperti pada skema di atas.`;
 
 export interface AiCallResult<T> {
   status: "COMPLETED" | "FAILED" | "SKIPPED_NO_CONFIG";
@@ -89,7 +91,7 @@ function extractJsonObject(rawText: string): unknown {
     if (start >= 0 && end > start) {
       return JSON.parse(trimmed.slice(start, end + 1));
     }
-    throw new Error("Model response did not contain a valid JSON object.");
+    throw new Error("Respons model tidak memuat objek JSON yang valid.");
   }
 }
 
@@ -121,13 +123,13 @@ async function callGroqVision<T>(params: {
       rawResponse: null,
       errorCode: "GROQ_NOT_CONFIGURED",
       errorMessage:
-        "GROQ_API_KEY or GROQ_VISION_MODEL is not configured. Incident queued for manual/pending review.",
+        "GROQ_API_KEY atau GROQ_VISION_MODEL belum dikonfigurasi. Insiden diantrekan untuk tinjauan manual/tertunda.",
     };
   }
 
   const maxAttempts = 3; // 1 initial + up to 2 controlled retries on transient errors
   let lastErrorCode = "GROQ_UNKNOWN_ERROR";
-  let lastErrorMessage = "Unknown AI inference error.";
+  let lastErrorMessage = "Kesalahan inferensi AI tidak diketahui.";
   let lastRaw: unknown = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -158,7 +160,7 @@ async function callGroqVision<T>(params: {
         lastErrorCode = `GROQ_HTTP_${response.status}`;
         lastErrorMessage =
           responseJson?.error?.message ||
-          `Groq API responded with HTTP ${response.status}.`;
+          `Groq API merespons dengan HTTP ${response.status}.`;
 
         if (isTransientHttpStatus(response.status) && attempt < maxAttempts) {
           await sleep(600 * attempt);
@@ -172,7 +174,7 @@ async function callGroqVision<T>(params: {
 
       if (!contentText || typeof contentText !== "string") {
         lastErrorCode = "GROQ_EMPTY_RESPONSE";
-        lastErrorMessage = "Groq returned an empty completion payload.";
+        lastErrorMessage = "Groq mengembalikan payload penyelesaian yang kosong.";
         if (attempt < maxAttempts) {
           await sleep(400 * attempt);
           continue;
@@ -185,7 +187,7 @@ async function callGroqVision<T>(params: {
 
       if (!validated.success) {
         lastErrorCode = "AI_SCHEMA_VALIDATION_FAILED";
-        lastErrorMessage = `Structured output failed schema validation: ${validated.error.message}`;
+        lastErrorMessage = `Keluaran terstruktur gagal validasi skema: ${validated.error.message}`;
         if (attempt < maxAttempts) {
           await sleep(400 * attempt);
           continue;
@@ -208,7 +210,7 @@ async function callGroqVision<T>(params: {
         (err.name === "TimeoutError" || err.name === "AbortError");
       lastErrorCode = isTimeout ? "GROQ_TIMEOUT" : "GROQ_NETWORK_ERROR";
       lastErrorMessage =
-        err instanceof Error ? err.message : "Failed calling Groq API.";
+        err instanceof Error ? err.message : "Gagal memanggil Groq API.";
 
       if (attempt < maxAttempts) {
         await sleep(600 * attempt);
@@ -236,12 +238,12 @@ export async function analyzeRoadDamageImage(params: {
 }): Promise<AiCallResult<DamageAssessmentOutput>> {
   const dataUrl = bufferToDataUrl(params.imageBuffer, params.mimeType);
   const contextLines = [
-    "Analyze this road photograph for visible pavement/road damage.",
+    "Analisis foto jalan ini untuk mencari kerusakan permukaan/perkerasan yang terlihat.",
     params.reporterHintCategory
-      ? `Reporter optional category hint (treat skeptically, verify visually): ${params.reporterHintCategory}`
+      ? `Petunjuk kategori opsional dari pelapor (tinjau dengan skeptis, verifikasi secara visual): ${params.reporterHintCategory}`
       : null,
     params.reporterDescription
-      ? `Reporter note: ${params.reporterDescription.slice(0, 300)}`
+      ? `Catatan pelapor: ${params.reporterDescription.slice(0, 300)}`
       : null,
   ]
     .filter(Boolean)
@@ -269,9 +271,9 @@ export async function compareRepairEvidenceImages(params: {
   const afterUrl = bufferToDataUrl(params.afterBuffer, params.afterMimeType);
 
   const prompt = [
-    `Compare Image 1 (BEFORE — reported as ${params.originalDamageType}) with Image 2 (AFTER — current road condition).`,
-    params.notes ? `Submission note: ${params.notes.slice(0, 300)}` : null,
-    "Evaluate whether the location plausibly matches and whether the original damage is repaired, partially repaired, still damaged, recurring, or unverifiable.",
+    `Bandingkan Gambar 1 (SEBELUM — dilaporkan sebagai ${params.originalDamageType}) dengan Gambar 2 (SESUDAH — kondisi jalan saat ini).`,
+    params.notes ? `Catatan pengiriman: ${params.notes.slice(0, 300)}` : null,
+    "Nilai apakah lokasi kemungkinan besar cocok dan apakah kerusakan awal telah diperbaiki, diperbaiki sebagian, masih rusak, berulang, atau tidak dapat diverifikasi.",
   ]
     .filter(Boolean)
     .join("\n");

@@ -19,7 +19,7 @@ export async function POST(
     const rate = checkRateLimit("inspect_checkpoint", clientId, 10, 15 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: `Rate limit reached. Wait ${rate.retryAfterSeconds}s.` },
+        { error: `Batas laju tercapai. Tunggu ${rate.retryAfterSeconds} detik.` },
         { status: 429 }
       );
     }
@@ -28,7 +28,7 @@ export async function POST(
     const checkpoint = await repo.getRepairMonitoringById(checkpointId);
     if (!checkpoint) {
       return NextResponse.json(
-        { error: "Monitoring checkpoint not found." },
+        { error: "Titik pemantauan tidak ditemukan." },
         { status: 404 }
       );
     }
@@ -48,7 +48,7 @@ export async function POST(
     const file = formData.get("image");
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { error: "Follow-up inspection photograph is required." },
+        { error: "Foto pemeriksaan lanjutan diperlukan." },
         { status: 400 }
       );
     }

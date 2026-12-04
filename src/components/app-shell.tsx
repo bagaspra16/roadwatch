@@ -7,10 +7,10 @@ import { ShieldAlert } from "lucide-react";
 import FolioFoldMenu, { type FoldLink } from "@/components/ui/folio-fold-menu";
 
 const FOLD_LINKS: FoldLink[] = [
-  { label: "Overview", href: "/" },
-  { label: "Hazard Map", href: "/map" },
-  { label: "Report Damage", href: "/report" },
-  { label: "Track Report", href: "/track" },
+  { label: "Ringkasan", href: "/" },
+  { label: "Peta Bahaya", href: "/map" },
+  { label: "Laporkan Kerusakan", href: "/report" },
+  { label: "Lacak Laporan", href: "/track" },
   { label: "Admin", href: "/admin" },
 ];
 
@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
       <span className="display-font text-[20px] leading-none tracking-tight">
-        Roadwatch
+        MataJalan
       </span>
     </Link>
   );
@@ -73,8 +73,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
           <footer className="hidden sm:flex h-7 shrink-0 items-center justify-between border-t border-white/10 bg-black/30 px-4 sm:px-6 text-[11px] text-slate-400 backdrop-blur-md">
             <span>
-              ROADWATCH Civic Audit · Anonymous public hazard registry
-              complementing{" "}
+              Audit Sipil MataJalan · Registri bahaya publik anonim yang
+              melengkapi{" "}
               <a
                 href="https://www.lapor.go.id/"
                 target="_blank"
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </a>
             </span>
             <span className="font-mono text-[10px] text-slate-500">
-              No citizen login · Assistive AI triage &amp; 30/60/90d audit
+              Tanpa login warga · Triase AI bantuan &amp; audit 30/60/90 hari
             </span>
           </footer>
         </div>

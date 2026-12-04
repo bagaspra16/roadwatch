@@ -25,11 +25,11 @@ const sansFont = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: "ROADWATCH — Road Intelligence & Public Accountability",
-    template: "%s | ROADWATCH",
+    default: "MataJalan — Intelijen Jalan & Akuntabilitas Publik",
+    template: "%s | MataJalan",
   },
   description:
-    "Anonymous citizen road-damage reporting, AI visual triage, public hazard mapping, official SP4N-LAPOR! escalation, and 30/60/90-day repair verification.",
+    "Pelaporan kerusakan jalan anonim oleh warga, triase visual AI, pemetaan bahaya publik, eskalasi resmi SP4N-LAPOR!, dan verifikasi perbaikan 30/60/90 hari.",
 };
 
 export const viewport: Viewport = {
@@ -41,7 +41,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="id"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${displayFont.variable} ${bodyFont.variable} ${sansFont.variable} h-full antialiased`}
@@ -51,12 +51,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-dvh flex flex-col text-[#f2f7f2]"
       >
         <a href="#main-content" className="skip-link">
-          Skip to main content
+          Lewati ke konten utama
         </a>
         <Suspense
           fallback={
             <div className="flex min-h-dvh items-center justify-center bg-[#060a08]">
-              <span className="eyebrow">Roadwatch</span>
+              <span className="eyebrow">MataJalan</span>
             </div>
           }
         >

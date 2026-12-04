@@ -1,4 +1,4 @@
--- Migration 0001: Extensions and Domain Enum Types for ROADWATCH
+-- Migration 0001: Extensions and Domain Enum Types for MataJalan
 -- Enables PostGIS for spatial queries and pgcrypto for UUID/hash utilities.
 
 create extension if not exists postgis;

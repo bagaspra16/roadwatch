@@ -11,25 +11,25 @@ export async function GET(
     const repo = getRepository();
     const media = await repo.getMediaById(mediaId);
     if (!media) {
-      return NextResponse.json({ error: "Media not found." }, { status: 404 });
+      return NextResponse.json({ error: "Media tidak ditemukan." }, { status: 404 });
     }
 
     const incident = await repo.getIncidentById(media.incidentId);
     if (!incident) {
-      return NextResponse.json({ error: "Media not found." }, { status: 404 });
+      return NextResponse.json({ error: "Media tidak ditemukan." }, { status: 404 });
     }
 
     if (incident.visibility !== "PUBLIC") {
       const admin = await getAuthenticatedAdmin();
       if (!admin) {
-        return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+        return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
       }
     }
 
     const file = await repo.readEvidenceBytes(media.storagePath);
     if (!file) {
       return NextResponse.json(
-        { error: "Media binary unavailable." },
+        { error: "Data biner media tidak tersedia." },
         { status: 404 }
       );
     }
@@ -45,7 +45,7 @@ export async function GET(
     });
   } catch {
     return NextResponse.json(
-      { error: "Failed to retrieve media." },
+      { error: "Gagal mengambil media." },
       { status: 500 }
     );
   }

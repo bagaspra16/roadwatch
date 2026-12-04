@@ -12,7 +12,7 @@ const DISPLAY_TIME_ZONE = "Asia/Jakarta";
 
 export function formatShortDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("id-ID", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -25,7 +25,7 @@ export function formatShortDate(iso: string): string {
 
 export function formatDateTime(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("id-ID", {
       month: "short",
       day: "numeric",
       year: "numeric",

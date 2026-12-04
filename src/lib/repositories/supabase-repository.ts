@@ -240,7 +240,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
         contentType: params.mimeType,
         upsert: false,
       });
-    if (error) throw new Error(`Storage upload failed: ${error.message}`);
+    if (error) throw new Error(`Unggahan penyimpanan gagal: ${error.message}`);
   }
 
   async readEvidenceBytes(
@@ -291,7 +291,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .single();
 
     if (error || !data) {
-      throw new Error(`Failed creating incident: ${error?.message}`);
+      throw new Error(`Gagal membuat insiden: ${error?.message}`);
     }
     return mapIncident(data);
   }
@@ -341,7 +341,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .single();
 
     if (error || !data) {
-      throw new Error(`Failed updating incident: ${error?.message}`);
+      throw new Error(`Gagal memperbarui insiden: ${error?.message}`);
     }
     return mapIncident(data);
   }
@@ -362,7 +362,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .delete()
       .eq("id", incidentId);
     if (error) {
-      throw new Error(`Failed deleting incident: ${error.message}`);
+      throw new Error(`Gagal menghapus insiden: ${error.message}`);
     }
   }
 
@@ -445,7 +445,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
     }
 
     const { data, error, count } = await q;
-    if (error) throw new Error(`Failed listing incidents: ${error.message}`);
+    if (error) throw new Error(`Gagal memuat daftar insiden: ${error.message}`);
 
     const rows = (data ?? []).map(mapIncident);
     const ids = rows.map((r) => r.id);
@@ -660,7 +660,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       p_limit: params.limit ?? 10,
     });
     if (error) {
-      throw new Error(`Spatial query failed: ${error.message}`);
+      throw new Error(`Kueri spasial gagal: ${error.message}`);
     }
     return (data ?? []).map((r: Record<string, unknown>) => ({
       id: String(r.id),
@@ -703,7 +703,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed saving media metadata: ${error?.message}`);
+      throw new Error(`Gagal menyimpan metadata media: ${error?.message}`);
     }
     return mapMedia(data);
   }
@@ -739,7 +739,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed storing anonymous access: ${error?.message}`);
+      throw new Error(`Gagal menyimpan akses anonim: ${error?.message}`);
     }
     return {
       id: String(data.id),
@@ -814,7 +814,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed saving AI assessment: ${error?.message}`);
+      throw new Error(`Gagal menyimpan penilaian AI: ${error?.message}`);
     }
     return mapAiAssessment(data);
   }
@@ -835,7 +835,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed overriding AI assessment: ${error?.message}`);
+      throw new Error(`Gagal menimpa penilaian AI: ${error?.message}`);
     }
     return mapAiAssessment(data);
   }
@@ -859,7 +859,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed saving confirmation: ${error?.message}`);
+      throw new Error(`Gagal menyimpan konfirmasi: ${error?.message}`);
     }
     return {
       id: String(data.id),
@@ -913,7 +913,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed creating official submission: ${error?.message}`);
+      throw new Error(`Gagal membuat pengiriman resmi: ${error?.message}`);
     }
     return mapOfficialSubmission(data);
   }
@@ -950,7 +950,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed updating official submission: ${error?.message}`);
+      throw new Error(`Gagal memperbarui pengiriman resmi: ${error?.message}`);
     }
     return mapOfficialSubmission(data);
   }
@@ -987,7 +987,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed creating repair verification: ${error?.message}`);
+      throw new Error(`Gagal membuat verifikasi perbaikan: ${error?.message}`);
     }
     return mapRepairVerification(data);
   }
@@ -1012,7 +1012,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed reviewing verification: ${error?.message}`);
+      throw new Error(`Gagal meninjau verifikasi: ${error?.message}`);
     }
     return mapRepairVerification(data);
   }
@@ -1052,7 +1052,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       )
       .select("*");
     if (error || !data) {
-      throw new Error(`Failed creating monitoring checkpoints: ${error?.message}`);
+      throw new Error(`Gagal membuat titik pemantauan: ${error?.message}`);
     }
     return data.map(mapRepairMonitoring);
   }
@@ -1084,7 +1084,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed updating checkpoint: ${error?.message}`);
+      throw new Error(`Gagal memperbarui titik pemantauan: ${error?.message}`);
     }
     return mapRepairMonitoring(data);
   }
@@ -1117,7 +1117,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed saving duplicate suggestion: ${error?.message}`);
+      throw new Error(`Gagal menyimpan saran duplikat: ${error?.message}`);
     }
     return mapDuplicateSuggestion(data);
   }
@@ -1138,7 +1138,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed resolving duplicate: ${error?.message}`);
+      throw new Error(`Gagal menyelesaikan duplikat: ${error?.message}`);
     }
     return mapDuplicateSuggestion(data);
   }
@@ -1177,7 +1177,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed appending status history: ${error?.message}`);
+      throw new Error(`Gagal menambahkan riwayat status: ${error?.message}`);
     }
     return mapStatusHistory(data);
   }
@@ -1205,7 +1205,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .single();
     if (error || !data) {
-      throw new Error(`Failed appending audit log: ${error?.message}`);
+      throw new Error(`Gagal menambahkan log audit: ${error?.message}`);
     }
     return {
       id: String(data.id),
@@ -1226,7 +1226,7 @@ export class SupabaseRoadwatchRepository implements RoadwatchRepository {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(limit);
-    if (error) throw new Error(`Failed loading audit logs: ${error.message}`);
+    if (error) throw new Error(`Gagal memuat log audit: ${error.message}`);
     return (data ?? []).map((row) => ({
       id: String(row.id),
       actorType: row.actor_type as AuditLogRecord["actorType"],

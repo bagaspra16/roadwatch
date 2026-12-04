@@ -1,4 +1,4 @@
--- Migration 0002: Core ROADWATCH Relational & Spatial Schema
+-- Migration 0002: Core MataJalan Relational & Spatial Schema
 
 create table if not exists public.incidents (
   id uuid primary key default gen_random_uuid(),

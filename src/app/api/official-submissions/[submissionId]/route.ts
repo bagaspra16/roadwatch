@@ -18,7 +18,7 @@ export async function PATCH(
     const existing = await repo.getOfficialSubmissionById(submissionId);
     if (!existing) {
       return NextResponse.json(
-        { error: "Official submission not found." },
+        { error: "Pengiriman resmi tidak ditemukan." },
         { status: 404 }
       );
     }

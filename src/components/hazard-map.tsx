@@ -493,12 +493,12 @@ export function HazardMap({
     setSearchResults([]);
     try {
       const res = await fetch(`/api/geo/osm?q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error("OSM Nominatim search unavailable.");
+      if (!res.ok) throw new Error("Pencarian OSM Nominatim tidak tersedia.");
       const data = (await res.json()) as { results?: OsmSearchCandidate[] };
       const list = data.results ?? [];
       if (list.length === 0) {
         setSearchError(
-          "No matching place found on OpenStreetMap. Try a street, district, or city."
+          "Tempat tidak ditemukan di OpenStreetMap. Coba nama jalan, kecamatan, atau kota."
         );
         return;
       }
@@ -516,7 +516,7 @@ export function HazardMap({
       }
     } catch {
       setSearchError(
-        "OpenStreetMap search is temporarily unavailable. Pan the map or enter coordinates manually."
+        "Pencarian OpenStreetMap sementara tidak tersedia. Geser peta atau masukkan koordinat secara manual."
       );
     } finally {
       setSearching(false);
@@ -544,10 +544,10 @@ export function HazardMap({
           <search>
             <div
               className="flex flex-col sm:flex-row gap-2"
-              aria-label="Search geographic location via OpenStreetMap"
+              aria-label="Cari lokasi geografis melalui OpenStreetMap"
             >
               <label htmlFor="map-geo-search" className="visually-hidden">
-                Search street, district, or city on OpenStreetMap
+                Cari jalan, kecamatan, atau kota di OpenStreetMap
               </label>
               <div className="relative flex-1">
                 <Search
@@ -565,7 +565,7 @@ export function HazardMap({
                       void handleGeoSearch(e);
                     }
                   }}
-                  placeholder="Search street, intersection, or city (OpenStreetMap)..."
+                  placeholder="Cari jalan, persimpangan, atau kota (OpenStreetMap)..."
                   className="rw-input w-full pl-9 pr-3 text-xs sm:text-sm"
                 />
               </div>
@@ -575,7 +575,7 @@ export function HazardMap({
                 disabled={searching}
                 className="min-h-[40px] rounded-xl border border-white/15 bg-white/10 px-4 text-xs sm:text-sm font-medium text-white hover:bg-white/20 disabled:opacity-50 cursor-pointer shrink-0"
               >
-                {searching ? "Searching OSM..." : "Locate on OSM"}
+                {searching ? "Mencari di OSM..." : "Cari di OSM"}
               </button>
             </div>
           </search>
@@ -601,7 +601,7 @@ export function HazardMap({
                     />
                     <span>
                       <strong className="text-white">
-                        {cand.roadName || cand.municipality || "Location"}
+                        {cand.roadName || cand.municipality || "Lokasi"}
                       </strong>
                       <span className="block text-slate-400 line-clamp-1">
                         {cand.displayName}
@@ -638,21 +638,21 @@ export function HazardMap({
           style={fillHeight ? undefined : { minHeight: minHeightPx }}
           aria-label={
             mode === "picker"
-              ? "Interactive OpenStreetMap location picker. Click to place hazard marker."
-              : "Interactive OpenStreetMap public road hazard map"
+              ? "Pemilih lokasi OpenStreetMap interaktif. Klik untuk menempatkan penanda bahaya."
+              : "Peta bahaya jalan publik OpenStreetMap interaktif"
           }
         />
 
         {/* Pure OpenStreetMap Status Pill */}
         <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/12 glass-strong px-3 py-1.5 text-[11px] font-medium text-slate-100 shadow-md backdrop-blur-sm">
           <Globe className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-          <span>OpenStreetMap · Direct API</span>
+          <span>OpenStreetMap · API Langsung</span>
         </div>
 
         {mode === "picker" && curatedLabel ? (
           <div className="absolute bottom-3 left-3 z-10 max-w-md rounded-xl border border-white/12 glass-strong px-3.5 py-2 text-xs shadow-md backdrop-blur-sm">
             <p className="font-mono text-[10px] uppercase tracking-wider text-emerald-300">
-              CURATED FROM OPENSTREETMAP
+              DIKURASI DARI OPENSTREETMAP
               {curatedLabel.roadClass ? ` · ${curatedLabel.roadClass}` : ""}
             </p>
             <p className="mt-0.5 font-medium text-white line-clamp-1">
@@ -672,10 +672,10 @@ export function HazardMap({
           <div className="absolute top-14 left-3 z-10 max-w-sm rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs text-amber-200 shadow">
             <div className="flex items-center gap-1.5 font-semibold">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              OpenStreetMap tiles temporarily unreachable
+              Ubin OpenStreetMap sementara tidak dapat diakses
             </div>
             <p className="mt-0.5">
-              Incident markers and coordinate entry remain active.
+              Penanda insiden dan entri koordinat tetap aktif.
             </p>
           </div>
         ) : null}
@@ -686,34 +686,34 @@ export function HazardMap({
               <>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#dc2626]" />{" "}
-                  Reported Hazard
+                  Bahaya Dilaporkan
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#4f46e5]" />{" "}
-                  Escalated / Processing
+                  Dieskalasi / Diproses
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#16a34a]" />{" "}
-                  Repaired / Audited
+                  Diperbaiki / Diaudit
                 </span>
               </>
             ) : (
               <>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#dc2626]" />{" "}
-                  Critical
+                  Kritis
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#ea580c]" />{" "}
-                  High
+                  Tinggi
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" />{" "}
-                  Medium
+                  Sedang
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" />{" "}
-                  Low
+                  Rendah
                 </span>
               </>
             )}
@@ -734,10 +734,10 @@ export function HazardMap({
               <button
                 type="button"
                 onClick={() => setActiveIncident(null)}
-                aria-label="Close incident preview"
+                aria-label="Tutup pratinjau insiden"
                 className="rounded-full px-2 py-1 text-xs text-slate-400 hover:bg-white/10 cursor-pointer"
               >
-                Close
+                Tutup
               </button>
             </div>
             <p className="mt-1 text-xs text-slate-300 line-clamp-2">
@@ -758,7 +758,7 @@ export function HazardMap({
                 href={`/incidents/${activeIncident.incidentNumber}`}
                 className="inline-flex flex-1 items-center justify-center rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-[#ff5a5f]"
               >
-                Inspect &amp; Track
+                Periksa &amp; Lacak
               </Link>
               <a
                 href={buildGoogleMapsLink(
@@ -769,7 +769,7 @@ export function HazardMap({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.08]"
               >
-                Maps
+                Peta
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             </div>

@@ -7,16 +7,17 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-const SYSTEM_PROMPT = `You are a cautious civic road-infrastructure vision analyst for ROADWATCH.
-Analyze the submitted road image strictly using visible photographic evidence.
-Rules:
-1. Never assume the photo contains road damage. If blurry, dark, obstructed, or non-road, return damage_type "UNVERIFIABLE" and needs_human_review true.
-2. Never fabricate observations or claim physical depth measurements or engineering compliance from a photo alone.
-3. Always return strict JSON matching the requested schema.`;
+const SYSTEM_PROMPT = `Anda adalah analis visi infrastruktur jalan publik yang berhati-hati untuk MataJalan.
+Analisis gambar jalan yang dikirim secara ketat berdasarkan bukti fotografis yang terlihat.
+Aturan:
+1. Jangan pernah berasumsi foto memuat kerusakan jalan. Jika buram, gelap, terhalang, atau bukan jalan, kembalikan damage_type "UNVERIFIABLE" dan needs_human_review true.
+2. Jangan pernah mengarang observasi atau mengklaim pengukuran kedalaman fisik maupun kepatuhan teknik hanya dari foto.
+3. Selalu kembalikan JSON ketat yang sesuai dengan skema yang diminta.
+4. Seluruh nilai teks bebas (misalnya observations, limitations, recommended_action, rejection_reason) WAJIB ditulis dalam Bahasa Indonesia yang jelas dan ringkas. Nilai enum tetap menggunakan istilah Inggris sesuai skema.`;
 
 serve(async (req: Request) => {
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+    return new Response(JSON.stringify({ error: "Metode tidak diizinkan" }), {
       status: 405,
       headers: { "Content-Type": "application/json" },
     });
@@ -30,7 +31,7 @@ serve(async (req: Request) => {
   if (!groqApiKey || !model) {
     return new Response(
       JSON.stringify({
-        error: "GROQ_API_KEY or GROQ_VISION_MODEL is not configured on Edge Function.",
+        error: "GROQ_API_KEY atau GROQ_VISION_MODEL belum dikonfigurasi pada Edge Function.",
       }),
       { status: 503, headers: { "Content-Type": "application/json" } }
     );
@@ -41,7 +42,7 @@ serve(async (req: Request) => {
     const { imageDataUrl, prompt } = body as { imageDataUrl?: string; prompt?: string };
 
     if (!imageDataUrl || !imageDataUrl.startsWith("data:image/")) {
-      return new Response(JSON.stringify({ error: "Valid imageDataUrl is required" }), {
+      return new Response(JSON.stringify({ error: "imageDataUrl yang valid diperlukan" }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
@@ -63,7 +64,7 @@ serve(async (req: Request) => {
           {
             role: "user",
             content: [
-              { type: "text", text: prompt ?? "Analyze road damage and output strict JSON." },
+              { type: "text", text: prompt ?? "Analisis kerusakan jalan dan keluarkan JSON ketat berbahasa Indonesia." },
               { type: "image_url", image_url: { url: imageDataUrl } },
             ],
           },
@@ -78,7 +79,7 @@ serve(async (req: Request) => {
     });
   } catch (err) {
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Edge execution error" }),
+      JSON.stringify({ error: err instanceof Error ? err.message : "Kesalahan eksekusi Edge" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }

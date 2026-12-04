@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `Too many access verification attempts. Wait ${rate.retryAfterSeconds} seconds.`,
+          error: `Terlalu banyak percobaan verifikasi akses. Tunggu ${rate.retryAfterSeconds} detik.`,
         },
         {
           status: 429,
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     const parsed = accessSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Enter both a valid Incident ID and Private Access Code." },
+        { error: "Masukkan ID Insiden dan Kode Akses Privat yang valid." },
         { status: 400 }
       );
     }

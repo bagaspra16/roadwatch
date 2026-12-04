@@ -12,9 +12,9 @@ import {
 } from "@/lib/security/tokens";
 
 export const metadata: Metadata = {
-  title: "Incident Record",
+  title: "Catatan Insiden",
   description:
-    "Public road hazard record, evidence gallery, AI assessment, SP4N-LAPOR! escalation, and 30/60/90-day monitoring.",
+    "Catatan bahaya jalan publik, galeri bukti, penilaian AI, eskalasi SP4N-LAPOR!, dan pemantauan 30/60/90 hari.",
 };
 
 async function IncidentDetailLoader({

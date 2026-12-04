@@ -20,7 +20,7 @@ export async function POST(
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `Too many confirmations. Retry in ${rate.retryAfterSeconds} seconds.`,
+          error: `Terlalu banyak konfirmasi. Coba lagi dalam ${rate.retryAfterSeconds} detik.`,
         },
         {
           status: 429,
@@ -53,7 +53,7 @@ export async function POST(
       !(CONFIRMATION_TYPES as readonly string[]).includes(confirmationTypeRaw)
     ) {
       return NextResponse.json(
-        { error: "Valid confirmationType is required." },
+        { error: "confirmationType yang valid diperlukan." },
         { status: 400 }
       );
     }

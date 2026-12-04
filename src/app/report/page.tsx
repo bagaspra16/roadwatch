@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ReportForm } from "@/components/report-form";
 
 export const metadata: Metadata = {
-  title: "Report Road Damage",
+  title: "Laporkan Kerusakan Jalan",
   description:
-    "Submit an anonymous road hazard report with photograph and location—no registration or login required.",
+    "Kirim laporan bahaya jalan secara anonim dengan foto dan lokasi—tanpa perlu registrasi atau masuk.",
 };
 
 export default function ReportPage() {
@@ -13,15 +13,15 @@ export default function ReportPage() {
       <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="eyebrow text-[#ff8a8d]">
-            No account required · anonymous submission
+            Tanpa akun · pengiriman anonim
           </p>
           <h1 className="display-font text-2xl sm:text-3xl tracking-tight text-white leading-tight">
-            Report Road Damage
+            Laporkan Kerusakan Jalan
           </h1>
         </div>
         <p className="hidden md:block max-w-md text-right text-xs text-slate-400">
-          Capture a photo, pin the location on OpenStreetMap, and receive your
-          Incident ID &amp; Private Access Code immediately.
+          Ambil foto, tandai lokasi di OpenStreetMap, dan langsung terima ID
+          Insiden &amp; Kode Akses Privat Anda.
         </p>
       </div>
 

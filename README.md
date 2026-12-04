@@ -1,6 +1,6 @@
-# ROADWATCH — Road Intelligence & Public Accountability Platform
+# MataJalan — Road Intelligence & Public Accountability Platform
 
-ROADWATCH is a civic infrastructure intelligence platform that transforms anonymous citizen road-damage reports into persistent public incident records, traceable SP4N-LAPOR! government escalation packages, and independently audited repair outcomes with 30/60/90-day monitoring.
+MataJalan is a civic infrastructure intelligence platform that transforms anonymous citizen road-damage reports into persistent public incident records, traceable SP4N-LAPOR! government escalation packages, and independently audited repair outcomes with 30/60/90-day monitoring.
 
 ---
 
@@ -9,13 +9,13 @@ ROADWATCH is a civic infrastructure intelligence platform that transforms anonym
 - **Zero Reporter Authentication:** Citizens never register, log in, or provide personal identity information to report hazards or confirm road conditions.
 - **Passwordless Report Recovery:** Every report generates a persistent `RW-YYYY-XXXXXX` Incident ID and a cryptographically secure `RWK-XXXX-XXXX-XXXX-XXXX` private access code. Only an HMAC-SHA256 hash is stored server-side.
 - **AI as Analytical Assistant:** Groq Qwen Vision (`GROQ_VISION_MODEL`) classifies damage and compares before/after repair photographs using strict Zod-validated JSON schemas, explicit limitations, and human-override audit trails. AI unavailability never drops a citizen report.
-- **Complements Official Channels:** ROADWATCH prepares structured SP4N-LAPOR! dossiers (`https://www.lapor.go.id/`) for independent citizen submission and tracks ticket references and confirmation screenshots.
+- **Complements Official Channels:** MataJalan prepares structured SP4N-LAPOR! dossiers (`https://www.lapor.go.id/`) for independent citizen submission and tracks ticket references and confirmation screenshots.
 
 ---
 
 ## Architecture Overview
 
-ROADWATCH is implemented as a Next.js App Router modular monolith:
+MataJalan is implemented as a Next.js App Router modular monolith:
 
 - `src/lib/domain/` — Domain types and controlled status transition state machine (`lifecycle.ts`).
 - `src/lib/security/` — Cryptographic token hashing, signed `HttpOnly` reporter cookies, magic-byte image upload validation, sliding-window rate limiting, and Supabase Admin Auth gating.

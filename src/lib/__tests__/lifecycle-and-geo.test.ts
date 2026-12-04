@@ -54,7 +54,9 @@ describe("Geospatial Utilities & Authority Recommendation", () => {
       municipality: "Jakarta",
     });
     expect(rec.channelUrl).toBe("https://www.lapor.go.id/");
-    expect(rec.uncertaintyNote.toLowerCase()).toContain("cannot be definitively verified");
+    expect(rec.uncertaintyNote.toLowerCase()).toContain(
+      "tidak dapat diverifikasi secara definitif"
+    );
   });
 });
 

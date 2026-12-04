@@ -20,11 +20,19 @@ import {
   VerificationOutcomeBadge,
 } from "@/components/ui/status-badges";
 import {
+  ACTOR_TYPE_LABELS,
+  AI_PROCESSING_STATUS_LABELS,
   ALLOWED_STATUS_TRANSITIONS,
+  AUDIT_ACTION_LABELS,
   DAMAGE_CATEGORY_LABELS,
+  DUPLICATE_RESOLUTION_LABELS,
+  EVIDENCE_STAGE_LABELS,
+  HUMAN_REVIEW_DECISION_LABELS,
+  OFFICIAL_SUBMISSION_STATUS_LABELS,
   SEVERITY_LABELS,
   STATUS_LABELS,
   VERIFICATION_OUTCOME_LABELS,
+  VISIBILITY_LABELS,
 } from "@/lib/domain/lifecycle";
 import {
   DAMAGE_CATEGORIES,
@@ -182,16 +190,16 @@ export function AdminDashboard({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Moderation failed.");
+      if (!res.ok) throw new Error(data.error || "Moderasi gagal.");
       setNotice({
         type: "success",
-        text: `Updated ${selectedBundle.incident.incidentNumber} and recorded audit log.`,
+        text: `Memperbarui ${selectedBundle.incident.incidentNumber} dan mencatat log audit.`,
       });
       await Promise.all([loadIncidents(), loadDetail(selectedBundle.incident.id)]);
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed moderating incident.",
+        text: err instanceof Error ? err.message : "Gagal memoderasi insiden.",
       });
     } finally {
       setSavingMod(false);
@@ -215,20 +223,20 @@ export function AdminDashboard({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Verification review failed.");
+      if (!res.ok) throw new Error(data.error || "Tinjauan verifikasi gagal.");
       setVerReason("");
       setNotice({
         type: "success",
         text:
           data.checkpointsCreated?.length > 0
-            ? "Repair verified. 30/60/90-day monitoring checkpoints created."
-            : "Repair verification review saved.",
+            ? "Perbaikan terverifikasi. Titik pemantauan 30/60/90 hari dibuat."
+            : "Tinjauan verifikasi perbaikan disimpan.",
       });
       await Promise.all([loadIncidents(), loadDetail(selectedBundle.incident.id)]);
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed reviewing repair.",
+        text: err instanceof Error ? err.message : "Gagal meninjau perbaikan.",
       });
     }
   }
@@ -251,13 +259,13 @@ export function AdminDashboard({
     if (!res.ok) {
       setNotice({
         type: "error",
-        text: data.error || "Failed resolving duplicate.",
+        text: data.error || "Gagal menyelesaikan duplikat.",
       });
       return;
     }
     setNotice({
       type: "success",
-      text: `Duplicate suggestion marked ${resolutionStatus}.`,
+      text: `Saran duplikat ditandai: ${DUPLICATE_RESOLUTION_LABELS[resolutionStatus]}.`,
     });
     await Promise.all([loadIncidents(), loadDetail(selectedBundle.incident.id)]);
   }
@@ -280,14 +288,14 @@ export function AdminDashboard({
     if (!res.ok) {
       setNotice({
         type: "error",
-        text: data.error || "Failed recording authority response.",
+        text: data.error || "Gagal mencatat respons instansi.",
       });
       return;
     }
     setAuthResponseNote("");
     setNotice({
       type: "success",
-      text: "Authority response recorded in submission & incident timeline.",
+      text: "Respons instansi tercatat dalam linimasa pengiriman & insiden.",
     });
     await Promise.all([loadIncidents(), loadDetail(selectedBundle.incident.id)]);
   }
@@ -313,10 +321,10 @@ export function AdminDashboard({
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
           <p className="eyebrow text-[#ff8a8d]">
-            Protected Console · {adminEmail}
+            Konsol Terlindungi · {adminEmail}
           </p>
           <h1 className="display-font text-2xl sm:text-3xl tracking-tight text-white leading-tight truncate">
-            Moderation &amp; Audit Console
+            Konsol Moderasi &amp; Audit
           </h1>
         </div>
 
@@ -326,28 +334,28 @@ export function AdminDashboard({
               <strong className="font-mono text-white tabular-nums">
                 {initialStats.totalPublished}
               </strong>{" "}
-              <span className="text-slate-400">Published</span>
+              <span className="text-slate-400">Dipublikasikan</span>
             </span>
             <span className="h-3 w-px bg-white/15" />
             <span className="px-2">
               <strong className="font-mono text-[#ff8a8d] tabular-nums">
                 {initialStats.activeHazards}
               </strong>{" "}
-              <span className="text-slate-400">Active</span>
+              <span className="text-slate-400">Aktif</span>
             </span>
             <span className="h-3 w-px bg-white/15" />
             <span className="px-2">
               <strong className="font-mono text-indigo-300 tabular-nums">
                 {initialStats.escalatedToAuthority}
               </strong>{" "}
-              <span className="text-slate-400">Escalated</span>
+              <span className="text-slate-400">Dieskalasi</span>
             </span>
             <span className="h-3 w-px bg-white/15" />
             <span className="px-2">
               <strong className="font-mono text-emerald-300 tabular-nums">
                 {initialStats.repairsVerified}
               </strong>{" "}
-              <span className="text-slate-400">Verified</span>
+              <span className="text-slate-400">Terverifikasi</span>
             </span>
           </div>
 
@@ -360,7 +368,7 @@ export function AdminDashboard({
             disabled={loadingList}
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Refresh
+            Muat Ulang
           </Button>
           <Button
             type="button"
@@ -370,7 +378,7 @@ export function AdminDashboard({
             onClick={handleLogout}
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign Out
+            Keluar
           </Button>
         </div>
       </div>
@@ -391,7 +399,7 @@ export function AdminDashboard({
             onClick={() => setNotice(null)}
             className="font-mono text-[10px] uppercase opacity-75 hover:opacity-100 cursor-pointer"
           >
-            Dismiss
+            Tutup
           </button>
         </div>
       ) : null}
@@ -410,20 +418,20 @@ export function AdminDashboard({
               <input
                 id="adm-search"
                 type="search"
-                aria-label="Search ID or Road"
+                aria-label="Cari ID atau Jalan"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder="Search RW-2026... or road"
+                placeholder="Cari RW-2026... atau jalan"
                 className="rw-input min-h-[36px] px-3 text-xs"
               />
               <select
                 id="adm-status"
-                aria-label="Filter by status"
+                aria-label="Saring berdasarkan status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="rw-select min-h-[36px] px-2.5 text-xs"
               >
-                <option value="">All statuses</option>
+                <option value="">Semua status</option>
                 {INCIDENT_STATUSES.map((st) => (
                   <option key={st} value={st}>
                     {STATUS_LABELS[st]}
@@ -432,12 +440,12 @@ export function AdminDashboard({
               </select>
               <select
                 id="adm-sev"
-                aria-label="Filter by severity"
+                aria-label="Saring berdasarkan keparahan"
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 className="rw-select min-h-[36px] px-2.5 text-xs"
               >
-                <option value="">All severities</option>
+                <option value="">Semua keparahan</option>
                 {SEVERITY_LEVELS.map((sev) => (
                   <option key={sev} value={sev}>
                     {SEVERITY_LABELS[sev]}
@@ -445,14 +453,14 @@ export function AdminDashboard({
                 ))}
               </select>
               <Button type="submit" size="sm" className="min-h-[36px] text-xs">
-                Apply Filters
+                Terapkan Filter
               </Button>
             </form>
           </search>
 
           <div
             role="tablist"
-            aria-label="Admin console views"
+            aria-label="Tampilan konsol admin"
             className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-1"
           >
             <button
@@ -468,7 +476,7 @@ export function AdminDashboard({
               )}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              Workspace ({incidents.length})
+              Ruang Kerja ({incidents.length})
             </button>
             <button
               type="button"
@@ -483,7 +491,7 @@ export function AdminDashboard({
               )}
             >
               <History className="h-3.5 w-3.5" aria-hidden="true" />
-              Audit Log ({auditLogs.length})
+              Log Audit ({auditLogs.length})
             </button>
           </div>
         </div>
@@ -494,27 +502,27 @@ export function AdminDashboard({
         <Card className="flex-1 min-h-0 flex flex-col rounded-2xl overflow-hidden">
           <div className="shrink-0 border-b border-white/10 px-4 py-2.5 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">
-              Security &amp; Administrative Audit Log
+              Log Audit Keamanan &amp; Administratif
             </h2>
             <span className="font-mono text-[11px] text-slate-400">
-              Latest {auditLogs.length} entries
+              {auditLogs.length} entri terbaru
             </span>
           </div>
           <div className="rw-scroll-panel flex-1">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">
-                Recent administrative and security audit events
+                Peristiwa audit administratif dan keamanan terbaru
               </caption>
               <thead className="sticky top-0 z-10 border-b border-white/12 bg-[#0b1510] font-mono uppercase text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">
-                    Timestamp
+                    Stempel Waktu
                   </th>
                   <th scope="col" className="px-4 py-2.5">
-                    Actor
+                    Pelaku
                   </th>
                   <th scope="col" className="px-4 py-2.5">
-                    Action
+                    Tindakan
                   </th>
                   <th scope="col" className="px-4 py-2.5">
                     Target
@@ -527,9 +535,11 @@ export function AdminDashboard({
                     <td className="px-4 py-2.5 font-mono text-slate-400 whitespace-nowrap">
                       {formatDateTime(log.createdAt)}
                     </td>
-                    <td className="px-4 py-2.5 font-mono">{log.actorType}</td>
+                    <td className="px-4 py-2.5 font-mono">
+                      {ACTOR_TYPE_LABELS[log.actorType] ?? log.actorType}
+                    </td>
                     <td className="px-4 py-2.5 font-semibold text-white">
-                      {log.action}
+                      {AUDIT_ACTION_LABELS[log.action] ?? log.action}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-slate-300">
                       {log.targetType}:{log.targetId.slice(0, 8)}
@@ -547,15 +557,15 @@ export function AdminDashboard({
             <div className="rw-scroll-panel flex-1">
               <table className="w-full text-left text-xs">
                 <caption className="sr-only">
-                  ROADWATCH incident moderation queue
+                  Antrean moderasi insiden MataJalan
                 </caption>
                 <thead className="sticky top-0 z-10 border-b border-white/12 bg-[#0b1510] text-slate-400 font-mono uppercase">
                   <tr>
                     <th scope="col" className="px-3.5 py-2.5">
-                      Incident
+                      Insiden
                     </th>
                     <th scope="col" className="px-3.5 py-2.5">
-                      Severity
+                      Keparahan
                     </th>
                     <th scope="col" className="px-3.5 py-2.5">
                       Status
@@ -569,7 +579,7 @@ export function AdminDashboard({
                         colSpan={3}
                         className="px-4 py-8 text-center text-slate-400"
                       >
-                        No incidents found.
+                        Tidak ada insiden ditemukan.
                       </td>
                     </tr>
                   ) : (
@@ -609,7 +619,7 @@ export function AdminDashboard({
                             />
                             {inc.visibility !== "PUBLIC" ? (
                               <span className="ml-1 font-mono text-[10px] text-red-300">
-                                [{inc.visibility}]
+                                [{VISIBILITY_LABELS[inc.visibility] ?? inc.visibility}]
                               </span>
                             ) : null}
                           </td>
@@ -627,8 +637,8 @@ export function AdminDashboard({
             {loadingDetail || !selectedBundle ? (
               <div className="flex-1 flex items-center justify-center p-6 text-xs sm:text-sm text-slate-400">
                 {loadingDetail
-                  ? "Loading incident audit record..."
-                  : "Select an incident from the queue to inspect and moderate."}
+                  ? "Memuat catatan audit insiden..."
+                  : "Pilih insiden dari antrean untuk diperiksa dan dimoderasi."}
               </div>
             ) : (
               <>
@@ -645,30 +655,30 @@ export function AdminDashboard({
                       href={`/incidents/${selectedBundle.incident.incidentNumber}`}
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white underline underline-offset-2"
                     >
-                      Public
+                      Publik
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </div>
 
                   <div
                     role="tablist"
-                    aria-label="Inspector tabs"
+                    aria-label="Tab pemeriksa"
                     className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-0.5"
                   >
                     {(
                       [
-                        { key: "moderate", label: "Moderate" },
+                        { key: "moderate", label: "Moderasi" },
                         {
                           key: "verifications",
-                          label: `Repairs (${selectedBundle.repairVerifications.length})`,
+                          label: `Perbaikan (${selectedBundle.repairVerifications.length})`,
                         },
                         {
                           key: "duplicates",
-                          label: `Dupes (${selectedBundle.duplicateSuggestions.length})`,
+                          label: `Duplikat (${selectedBundle.duplicateSuggestions.length})`,
                         },
                         {
                           key: "authority",
-                          label: `Authority (${selectedBundle.officialSubmissions.length})`,
+                          label: `Instansi (${selectedBundle.officialSubmissions.length})`,
                         },
                       ] as const
                     ).map((t) => (
@@ -701,7 +711,10 @@ export function AdminDashboard({
                             <img
                               key={m.id}
                               src={`/api/media/${m.id}`}
-                              alt={m.evidenceStage}
+                              alt={
+                                EVIDENCE_STAGE_LABELS[m.evidenceStage] ??
+                                m.evidenceStage
+                              }
                               className="aspect-video w-full rounded-xl object-cover border border-white/12"
                             />
                           ))}
@@ -711,14 +724,19 @@ export function AdminDashboard({
                       {selectedBundle.aiAssessments[0] ? (
                         <div className="rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs space-y-1">
                           <p className="font-semibold text-white">
-                            AI Assessment (
+                            Penilaian AI (
                             {selectedBundle.aiAssessments[0].modelIdentifier})
                           </p>
                           <p className="text-slate-300">
-                            {selectedBundle.aiAssessments[0].processingStatus} ·{" "}
+                            {AI_PROCESSING_STATUS_LABELS[
+                              selectedBundle.aiAssessments[0].processingStatus
+                            ] ??
+                              selectedBundle.aiAssessments[0]
+                                .processingStatus}{" "}
+                            ·{" "}
                             {selectedBundle.aiAssessments[0].observations.join(
                               "; "
-                            ) || "No observations"}
+                            ) || "Tidak ada observasi"}
                           </p>
                         </div>
                       ) : null}
@@ -730,7 +748,7 @@ export function AdminDashboard({
                               htmlFor="mod-status"
                               className="block text-[11px] font-medium text-slate-300 mb-1"
                             >
-                              Lifecycle Status
+                              Status Siklus Hidup
                             </label>
                             <select
                               id="mod-status"
@@ -753,7 +771,7 @@ export function AdminDashboard({
                               htmlFor="mod-visibility"
                               className="block text-[11px] font-medium text-slate-300 mb-1"
                             >
-                              Public Visibility
+                              Visibilitas Publik
                             </label>
                             <select
                               id="mod-visibility"
@@ -767,7 +785,7 @@ export function AdminDashboard({
                             >
                               {INCIDENT_VISIBILITIES.map((v) => (
                                 <option key={v} value={v}>
-                                  {v}
+                                  {VISIBILITY_LABELS[v]}
                                 </option>
                               ))}
                             </select>
@@ -778,7 +796,7 @@ export function AdminDashboard({
                               htmlFor="mod-category"
                               className="block text-[11px] font-medium text-slate-300 mb-1"
                             >
-                              Damage Category
+                              Kategori Kerusakan
                             </label>
                             <select
                               id="mod-category"
@@ -801,7 +819,7 @@ export function AdminDashboard({
                               htmlFor="mod-severity"
                               className="block text-[11px] font-medium text-slate-300 mb-1"
                             >
-                              Severity
+                              Keparahan
                             </label>
                             <select
                               id="mod-severity"
@@ -828,7 +846,7 @@ export function AdminDashboard({
                               onChange={(e) => setOverrideAi(e.target.checked)}
                               className="h-3.5 w-3.5 accent-[#7dd3a7]"
                             />
-                            Record as explicit human override of AI classification
+                            Catat sebagai penimpaan manusia eksplisit atas klasifikasi AI
                           </label>
                         ) : null}
 
@@ -838,10 +856,10 @@ export function AdminDashboard({
                             type="text"
                             required
                             minLength={4}
-                            aria-label="Audit reason"
+                            aria-label="Alasan audit"
                             value={modReason}
                             onChange={(e) => setModReason(e.target.value)}
-                            placeholder="Mandatory audit reason (min 4 chars)..."
+                            placeholder="Alasan audit wajib (min 4 karakter)..."
                             className="rw-input min-h-[38px] flex-1 px-3 text-xs"
                           />
                           <Button
@@ -851,7 +869,7 @@ export function AdminDashboard({
                             className="min-h-[38px] px-4 text-xs shrink-0"
                           >
                             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                            {savingMod ? "Saving..." : "Apply Update"}
+                            {savingMod ? "Menyimpan..." : "Terapkan Pembaruan"}
                           </Button>
                         </div>
                       </form>
@@ -861,8 +879,8 @@ export function AdminDashboard({
                   {inspectorTab === "verifications" ? (
                     selectedBundle.repairVerifications.length === 0 ? (
                       <p className="py-8 text-center text-xs text-slate-400">
-                        No repair verification comparisons submitted for this
-                        incident.
+                        Belum ada perbandingan verifikasi perbaikan yang dikirim
+                        untuk insiden ini.
                       </p>
                     ) : (
                       <div className="space-y-3">
@@ -873,13 +891,18 @@ export function AdminDashboard({
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                               <span>
-                                AI Recommendation:{" "}
+                                Rekomendasi AI:{" "}
                                 <VerificationOutcomeBadge
                                   outcome={ver.aiRecommendedOutcome}
                                 />
                               </span>
                               <span className="font-mono">
-                                Decision: <strong>{ver.humanDecision}</strong>
+                                Keputusan:{" "}
+                                <strong>
+                                  {HUMAN_REVIEW_DECISION_LABELS[
+                                    ver.humanDecision
+                                  ] ?? ver.humanDecision}
+                                </strong>
                               </span>
                             </div>
 
@@ -887,20 +910,20 @@ export function AdminDashboard({
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={`/api/media/${ver.beforeMediaId}`}
-                                alt="Before repair"
+                                alt="Sebelum perbaikan"
                                 className="aspect-video w-full rounded-lg object-cover border border-white/12"
                               />
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={`/api/media/${ver.afterMediaId}`}
-                                alt="After repair"
+                                alt="Sesudah perbaikan"
                                 className="aspect-video w-full rounded-lg object-cover border border-white/12"
                               />
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               <select
-                                aria-label="Human review decision"
+                                aria-label="Keputusan tinjauan manusia"
                                 value={verDecision}
                                 onChange={(e) =>
                                   setVerDecision(
@@ -910,21 +933,21 @@ export function AdminDashboard({
                                 className="rw-select min-h-[36px] px-2.5 text-xs"
                               >
                                 <option value="ACCEPTED">
-                                  Accept AI Outcome
+                                  Terima Hasil AI
                                 </option>
                                 <option value="OVERRIDDEN">
-                                  Override AI Outcome
+                                  Timpa Hasil AI
                                 </option>
                                 <option value="MORE_PHOTOS_REQUESTED">
-                                  Request More Photos
+                                  Minta Foto Tambahan
                                 </option>
                                 <option value="REJECTED">
-                                  Reject Evidence
+                                  Tolak Bukti
                                 </option>
                               </select>
 
                               <select
-                                aria-label="Final verification outcome"
+                                aria-label="Hasil verifikasi akhir"
                                 value={verFinalOutcome}
                                 onChange={(e) =>
                                   setVerFinalOutcome(
@@ -946,7 +969,7 @@ export function AdminDashboard({
                                 type="text"
                                 value={verReason}
                                 onChange={(e) => setVerReason(e.target.value)}
-                                placeholder="Audit reason / override justification..."
+                                placeholder="Alasan audit / justifikasi penimpaan..."
                                 className="rw-input min-h-[36px] flex-1 px-3 text-xs"
                               />
                               <Button
@@ -959,7 +982,7 @@ export function AdminDashboard({
                                   className="h-3.5 w-3.5"
                                   aria-hidden="true"
                                 />
-                                Record Audit
+                                Catat Audit
                               </Button>
                             </div>
                           </div>
@@ -971,7 +994,8 @@ export function AdminDashboard({
                   {inspectorTab === "duplicates" ? (
                     selectedBundle.duplicateSuggestions.length === 0 ? (
                       <p className="py-8 text-center text-xs text-slate-400">
-                        No duplicate candidates flagged for this incident.
+                        Tidak ada kandidat duplikat yang ditandai untuk insiden
+                        ini.
                       </p>
                     ) : (
                       <div className="space-y-2.5">
@@ -981,13 +1005,17 @@ export function AdminDashboard({
                             className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs"
                           >
                             <div>
-                              Candidate{" "}
+                              Kandidat{" "}
                               <strong className="font-mono">
                                 {dup.candidateIncidentNumber ??
                                   dup.candidateIncidentId}
                               </strong>{" "}
-                              · {dup.distanceMeters}m ·{" "}
-                              <strong>{dup.resolutionStatus}</strong>
+                              · {dup.distanceMeters} m ·{" "}
+                              <strong>
+                                {DUPLICATE_RESOLUTION_LABELS[
+                                  dup.resolutionStatus
+                                ] ?? dup.resolutionStatus}
+                              </strong>
                             </div>
                             {dup.resolutionStatus === "PENDING" ? (
                               <div className="flex gap-2">
@@ -1003,7 +1031,7 @@ export function AdminDashboard({
                                     )
                                   }
                                 >
-                                  Merge Duplicate
+                                  Gabungkan Duplikat
                                 </Button>
                                 <Button
                                   type="button"
@@ -1014,7 +1042,7 @@ export function AdminDashboard({
                                     handleResolveDuplicate(dup.id, "DISMISSED")
                                   }
                                 >
-                                  Dismiss
+                                  Abaikan
                                 </Button>
                               </div>
                             ) : null}
@@ -1027,22 +1055,24 @@ export function AdminDashboard({
                   {inspectorTab === "authority" ? (
                     selectedBundle.officialSubmissions.length === 0 ? (
                       <p className="py-8 text-center text-xs text-slate-400">
-                        No SP4N-LAPOR! submission dossier created yet for this
-                        incident.
+                        Belum ada dossier pengiriman SP4N-LAPOR! yang dibuat
+                        untuk insiden ini.
                       </p>
                     ) : (
                       <div className="space-y-3">
                         <div className="rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs">
-                          Latest submission:{" "}
+                          Pengiriman terbaru:{" "}
                           <strong>
-                            {
+                            {OFFICIAL_SUBMISSION_STATUS_LABELS[
                               selectedBundle.officialSubmissions[0]!
                                 .submissionStatus
-                            }
+                            ] ??
+                              selectedBundle.officialSubmissions[0]!
+                                .submissionStatus}
                           </strong>{" "}
                           {selectedBundle.officialSubmissions[0]!
                             .externalTicketNumber
-                            ? `(Ticket: ${selectedBundle.officialSubmissions[0]!.externalTicketNumber})`
+                            ? `(Tiket: ${selectedBundle.officialSubmissions[0]!.externalTicketNumber})`
                             : ""}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1050,11 +1080,11 @@ export function AdminDashboard({
                             type="text"
                             value={authResponseNote}
                             onChange={(e) => setAuthResponseNote(e.target.value)}
-                            placeholder="Authority response summary..."
+                            placeholder="Ringkasan respons instansi..."
                             className="rw-input min-h-[36px] sm:col-span-2 px-3 text-xs"
                           />
                           <select
-                            aria-label="Next status after authority response"
+                            aria-label="Status berikutnya setelah respons instansi"
                             value={authNextStatus}
                             onChange={(e) =>
                               setAuthNextStatus(
@@ -1063,10 +1093,14 @@ export function AdminDashboard({
                             }
                             className="rw-select min-h-[36px] px-2.5 text-xs"
                           >
-                            <option value="UNDER_REVIEW">UNDER_REVIEW</option>
-                            <option value="IN_PROGRESS">IN_PROGRESS</option>
+                            <option value="UNDER_REVIEW">
+                              {STATUS_LABELS.UNDER_REVIEW}
+                            </option>
+                            <option value="IN_PROGRESS">
+                              {STATUS_LABELS.IN_PROGRESS}
+                            </option>
                             <option value="REPAIR_CLAIMED">
-                              REPAIR_CLAIMED
+                              {STATUS_LABELS.REPAIR_CLAIMED}
                             </option>
                           </select>
                         </div>
@@ -1080,7 +1114,7 @@ export function AdminDashboard({
                             )
                           }
                         >
-                          Save Authority Response
+                          Simpan Respons Instansi
                         </Button>
                       </div>
                     )

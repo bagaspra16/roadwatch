@@ -20,7 +20,7 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const parsed = respondSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+      return NextResponse.json({ error: "Payload tidak valid." }, { status: 400 });
     }
 
     const updated = await adminRecordAuthorityResponse({
@@ -33,7 +33,7 @@ export async function POST(
     return NextResponse.json({ submission: updated });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED_ADMIN") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
     return NextResponse.json(
       {

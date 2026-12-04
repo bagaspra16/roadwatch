@@ -10,9 +10,9 @@ import {
 } from "@/lib/security/tokens";
 
 export const metadata: Metadata = {
-  title: "Track Report",
+  title: "Lacak Laporan",
   description:
-    "Access your anonymous ROADWATCH report using your Incident ID and Private Access Code.",
+    "Akses laporan anonim MataJalan Anda menggunakan ID Insiden dan Kode Akses Privat.",
 };
 
 async function TrackLoader({

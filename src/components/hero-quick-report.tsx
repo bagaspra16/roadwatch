@@ -100,7 +100,7 @@ export function HeroQuickReport() {
     if (!f) return;
     setError(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
-      setError("Use a JPEG, PNG, or WebP photograph.");
+      setError("Gunakan foto JPEG, PNG, atau WebP.");
       return;
     }
     const processed = await compressQuickPhoto(f);
@@ -111,18 +111,18 @@ export function HeroQuickReport() {
 
   function handleDetectGps() {
     if (!navigator.geolocation) {
-      setGpsStatus("Browser GPS unavailable. Search your street on OSM below.");
+      setGpsStatus("GPS peramban tidak tersedia. Cari jalan Anda di OSM di bawah.");
       return;
     }
     setLocating(true);
-    setGpsStatus("Capturing GPS coordinates...");
+    setGpsStatus("Mengambil koordinat GPS...");
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const latStr = pos.coords.latitude.toFixed(6);
         const lngStr = pos.coords.longitude.toFixed(6);
         setLat(latStr);
         setLng(lngStr);
-        setGpsStatus(`GPS locked (±${Math.round(pos.coords.accuracy)}m)`);
+        setGpsStatus(`GPS terkunci (±${Math.round(pos.coords.accuracy)}m)`);
         setLocating(false);
 
         try {
@@ -132,7 +132,7 @@ export function HeroQuickReport() {
             if (osmData?.curated?.roadName && !roadName) {
               setRoadName(osmData.curated.roadName);
               setGpsStatus(
-                `GPS locked · OSM: ${osmData.curated.roadName}${osmData.curated.municipality ? `, ${osmData.curated.municipality}` : ""}`
+                `GPS terkunci · OSM: ${osmData.curated.roadName}${osmData.curated.municipality ? `, ${osmData.curated.municipality}` : ""}`
               );
             }
           }
@@ -142,7 +142,7 @@ export function HeroQuickReport() {
       },
       () => {
         setGpsStatus(
-          "GPS denied—search your street on OpenStreetMap below or use Full Map Picker."
+          "GPS ditolak—cari jalan Anda di OpenStreetMap di bawah atau gunakan Pemilih Peta Lengkap."
         );
         setLocating(false);
       },
@@ -165,12 +165,12 @@ export function HeroQuickReport() {
         setLat(list[0].latitude.toFixed(6));
         setLng(list[0].longitude.toFixed(6));
         if (list[0].roadName) setRoadName(list[0].roadName);
-        setGpsStatus(`OSM pinned: ${list[0].roadName || list[0].displayName}`);
+        setGpsStatus(`OSM ditandai: ${list[0].roadName || list[0].displayName}`);
       } else {
-        setGpsStatus("No street match found on OpenStreetMap.");
+        setGpsStatus("Jalan tidak ditemukan di OpenStreetMap.");
       }
     } catch {
-      setGpsStatus("OpenStreetMap lookup failed. Try entering coordinates.");
+      setGpsStatus("Pencarian OpenStreetMap gagal. Coba masukkan koordinat.");
     } finally {
       setSearchingOsm(false);
     }
@@ -181,7 +181,7 @@ export function HeroQuickReport() {
     setError(null);
 
     if (!photo) {
-      setError("Capture or upload a damaged road photo first.");
+      setError("Ambil atau unggah foto jalan rusak terlebih dahulu.");
       fileRef.current?.click();
       return;
     }
@@ -194,7 +194,7 @@ export function HeroQuickReport() {
       (latNum === 0 && lngNum === 0)
     ) {
       setError(
-        "Tap 'Detect GPS' or locate your street on OpenStreetMap before submitting."
+        "Ketuk 'Deteksi GPS' atau cari jalan Anda di OpenStreetMap sebelum mengirim."
       );
       return;
     }
@@ -212,7 +212,7 @@ export function HeroQuickReport() {
         body: fd,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed submitting report.");
+      if (!res.ok) throw new Error(data.error || "Gagal mengirim laporan.");
 
       setCreated({
         incidentNumber: data.incidentNumber,
@@ -227,7 +227,7 @@ export function HeroQuickReport() {
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed submitting quick report."
+        err instanceof Error ? err.message : "Gagal mengirim laporan cepat."
       );
     } finally {
       setSubmitting(false);
@@ -250,14 +250,14 @@ export function HeroQuickReport() {
               DATA DITOLAK · BUKAN MASALAH JALANAN
             </p>
             <h2 className="text-lg font-semibold text-red-100">
-              Photo Out of Road Context ({created.incidentNumber})
+              Foto di Luar Konteks Jalan ({created.incidentNumber})
             </h2>
           </div>
         </div>
 
         <p className="text-xs text-red-200 leading-relaxed">
           {created.rejectionReason ||
-            "AI Vision detected that the uploaded photograph does not depict road infrastructure or road damage."}
+            "Visi AI mendeteksi bahwa foto yang diunggah tidak menampilkan infrastruktur jalan atau kerusakan jalan."}
         </p>
 
         {created.observations && created.observations.length > 0 ? (
@@ -272,11 +272,11 @@ export function HeroQuickReport() {
           <span className="inline-flex items-center gap-1.5 font-medium text-red-200">
             <Trash2 className="h-4 w-4 text-red-400" aria-hidden="true" />
             {purgedNotice
-              ? "Submission & photo permanently deleted."
-              : "Auto-deleting off-topic submission in:"}
+              ? "Pengiriman & foto dihapus permanen."
+              : "Menghapus otomatis kiriman tidak relevan dalam:"}
           </span>
           <span className="font-mono text-sm font-bold text-red-300 tabular-nums">
-            {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
+            {purgedNotice ? "TERHAPUS" : `${secondsLeft ?? 60}d`}
           </span>
         </div>
 
@@ -291,7 +291,7 @@ export function HeroQuickReport() {
           }}
           className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-white/10 px-5 text-xs font-semibold text-white hover:bg-[#ff5a5f] cursor-pointer"
         >
-          Upload Valid Road Damage Photo
+          Unggah Foto Kerusakan Jalan yang Valid
         </button>
       </div>
     );
@@ -307,7 +307,7 @@ export function HeroQuickReport() {
           />
           <div>
             <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-300">
-              PINNED TO OPENSTREETMAP REGISTRY
+              DITANDAI DI REGISTRI OPENSTREETMAP
             </p>
             <h2 className="text-lg font-semibold">{created.incidentNumber}</h2>
           </div>
@@ -315,7 +315,7 @@ export function HeroQuickReport() {
 
         <div className="rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs space-y-1">
           <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-            PRIVATE ACCESS CODE (SAVE NOW)
+            KODE AKSES PRIVAT (SIMPAN SEKARANG)
           </p>
           <p className="font-mono text-sm font-bold break-all">
             {created.privateAccessToken}
@@ -335,12 +335,12 @@ export function HeroQuickReport() {
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Copied
+                Tersalin
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copy Code
+                Salin Kode
               </>
             )}
           </button>
@@ -348,7 +348,7 @@ export function HeroQuickReport() {
             href={`/incidents/${created.incidentNumber}`}
             className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 text-xs font-semibold text-white hover:bg-[#b31220]"
           >
-            Escalate &amp; Track
+            Eskalasi &amp; Lacak
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -363,7 +363,7 @@ export function HeroQuickReport() {
           }}
           className="text-xs font-medium text-slate-400 hover:text-white underline underline-offset-4 cursor-pointer"
         >
-          Submit another hazard photo
+          Kirim foto bahaya lainnya
         </button>
       </div>
     );
@@ -375,14 +375,14 @@ export function HeroQuickReport() {
         <div>
           <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#ff8a8d]">
             <span className="h-2 w-2 rounded-full bg-[#ff5a5f] animate-pulse" />
-            INSTANT FIELD UPLOAD
+            UNGGAHAN LAPANGAN INSTAN
           </p>
           <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
-            Drop Road Photo &amp; Pin Location
+            Unggah Foto Jalan &amp; Tandai Lokasi
           </h2>
         </div>
         <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-white">
-          NO LOGIN
+          TANPA LOGIN
         </span>
       </div>
 
@@ -411,7 +411,7 @@ export function HeroQuickReport() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
-              alt="Selected road hazard preview"
+              alt="Pratinjau bahaya jalan terpilih"
               className="h-36 w-full object-cover"
             />
             <button
@@ -420,7 +420,7 @@ export function HeroQuickReport() {
               className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-black cursor-pointer"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
-              Replace
+              Ganti
             </button>
           </div>
         ) : (
@@ -433,10 +433,10 @@ export function HeroQuickReport() {
               <Camera className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="text-sm font-semibold text-white">
-              Tap to Capture or Upload Road Photo
+              Ketuk untuk Ambil atau Unggah Foto Jalan
             </span>
             <span className="text-xs text-slate-400">
-              Instant AI damage triage + OpenStreetMap pin
+              Triase kerusakan AI instan + penanda OpenStreetMap
             </span>
           </button>
         )}
@@ -450,12 +450,12 @@ export function HeroQuickReport() {
             className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
             <LocateFixed className="h-4 w-4 text-[#ff8a8d]" aria-hidden="true" />
-            {locating ? "Locating..." : "Detect GPS"}
+            {locating ? "Mencari lokasi..." : "Deteksi GPS"}
           </button>
           <div className="relative flex-1">
             <input
               type="search"
-              aria-label="Search street on OpenStreetMap"
+              aria-label="Cari jalan di OpenStreetMap"
               value={osmQuery}
               onChange={(e) => setOsmQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -464,14 +464,14 @@ export function HeroQuickReport() {
                   handleOsmQuickSearch();
                 }
               }}
-              placeholder="Or search street on OSM..."
+              placeholder="Atau cari jalan di OSM..."
               className="rw-input min-h-[42px] w-full pl-3 pr-9 text-xs"
             />
             <button
               type="button"
               onClick={handleOsmQuickSearch}
               disabled={searchingOsm}
-              aria-label="Search OpenStreetMap street"
+              aria-label="Cari jalan di OpenStreetMap"
               className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-300 hover:bg-white/10 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -489,7 +489,7 @@ export function HeroQuickReport() {
                     setLat(m.latitude.toFixed(6));
                     setLng(m.longitude.toFixed(6));
                     if (m.roadName) setRoadName(m.roadName);
-                    setGpsStatus(`OSM pinned: ${m.roadName || m.displayName}`);
+                    setGpsStatus(`OSM ditandai: ${m.roadName || m.displayName}`);
                     setOsmMatches([]);
                   }}
                   className="w-full px-3 py-1.5 text-left hover:bg-white/[0.08] cursor-pointer line-clamp-1"
@@ -504,20 +504,20 @@ export function HeroQuickReport() {
         <div className="grid grid-cols-2 gap-2">
           <input
             type="text"
-            aria-label="Latitude"
+            aria-label="Lintang"
             inputMode="decimal"
             value={lat}
             onChange={(e) => setLat(e.target.value)}
-            placeholder="Lat (e.g. -6.2088)"
+            placeholder="Lintang (mis. -6.2088)"
             className="rw-input min-h-[40px] w-full px-3 font-mono text-xs"
           />
           <input
             type="text"
-            aria-label="Longitude"
+            aria-label="Bujur"
             inputMode="decimal"
             value={lng}
             onChange={(e) => setLng(e.target.value)}
-            placeholder="Lng (e.g. 106.8456)"
+            placeholder="Bujur (mis. 106.8456)"
             className="rw-input min-h-[40px] w-full px-3 font-mono text-xs"
           />
         </div>
@@ -535,13 +535,13 @@ export function HeroQuickReport() {
             className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff5a5f] px-5 text-sm font-semibold text-white hover:bg-[#b31220] disabled:opacity-50 cursor-pointer"
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
-            {submitting ? "Uploading & Triaging..." : "Publish Hazard Report"}
+            {submitting ? "Mengunggah & Menilai..." : "Terbitkan Laporan Bahaya"}
           </button>
           <Link
             href="/report"
             className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/20 px-4 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
-            Full Map Picker
+            Pemilih Peta Lengkap
           </Link>
         </div>
       </form>

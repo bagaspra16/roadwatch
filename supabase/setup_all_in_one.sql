@@ -1,4 +1,4 @@
--- Migration 0001: Extensions and Domain Enum Types for ROADWATCH
+-- Migration 0001: Extensions and Domain Enum Types for MataJalan
 -- Enables PostGIS for spatial queries and pgcrypto for UUID/hash utilities.
 
 create extension if not exists postgis;
@@ -129,7 +129,7 @@ do $$ begin
     'MISSED'
   );
 exception when duplicate_object then null; end $$;
--- Migration 0002: Core ROADWATCH Relational & Spatial Schema
+-- Migration 0002: Core MataJalan Relational & Spatial Schema
 
 create table if not exists public.incidents (
   id uuid primary key default gen_random_uuid(),
@@ -617,7 +617,7 @@ create index if not exists idx_incidents_auto_delete
   on public.incidents (auto_delete_at)
   where auto_delete_at is not null and status = 'REJECTED';
 
--- Migration 0006: Grant PostgREST API Roles Access to ROADWATCH Objects
+-- Migration 0006: Grant PostgREST API Roles Access to MataJalan Objects
 --
 -- Supabase's default privileges are not guaranteed when migrations are applied
 -- manually. Without these grants PostgREST returns "permission denied for

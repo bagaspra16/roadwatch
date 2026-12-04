@@ -60,15 +60,15 @@ export async function validateUploadedImageFile(
   file: File
 ): Promise<ValidatedImageUpload> {
   if (!file || typeof file.arrayBuffer !== "function") {
-    throw new Error("No image file was provided.");
+    throw new Error("Tidak ada berkas gambar yang diberikan.");
   }
 
   if (file.size <= 0) {
-    throw new Error("Uploaded image file is empty.");
+    throw new Error("Berkas gambar yang diunggah kosong.");
   }
 
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    throw new Error("Image exceeds maximum allowed size of 10 MB.");
+    throw new Error("Gambar melebihi ukuran maksimum yang diizinkan 10 MB.");
   }
 
   const arrayBuffer = await file.arrayBuffer();

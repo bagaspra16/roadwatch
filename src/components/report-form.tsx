@@ -24,7 +24,7 @@ import {
   SeverityBadge,
   StatusBadge,
 } from "@/components/ui/status-badges";
-import { DAMAGE_CATEGORY_LABELS } from "@/lib/domain/lifecycle";
+import { DAMAGE_CATEGORY_LABELS, STATUS_LABELS } from "@/lib/domain/lifecycle";
 import {
   DAMAGE_CATEGORIES,
   type DamageCategory,
@@ -150,7 +150,7 @@ export function ReportForm() {
     if (!file) return;
     setErrorMessage(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setErrorMessage("Please select a JPEG, PNG, or WebP photograph.");
+      setErrorMessage("Silakan pilih foto JPEG, PNG, atau WebP.");
       return;
     }
     const processed = await compressImageIfNeeded(file);
@@ -163,7 +163,7 @@ export function ReportForm() {
     setCoords(next);
     setManualLat(next.lat.toFixed(6));
     setManualLng(next.lng.toFixed(6));
-    setGeoStatus("Pin placed on map. Drag to refine if needed.");
+    setGeoStatus("Pin ditempatkan di peta. Geser untuk menyempurnakan jika perlu.");
   }
 
   function handleManualCoordBlur() {
@@ -183,11 +183,11 @@ export function ReportForm() {
 
   function handleDetectGps() {
     if (!navigator.geolocation) {
-      setGeoStatus("Geolocation unavailable. Click the map or enter coords.");
+      setGeoStatus("Geolokasi tidak tersedia. Klik peta atau masukkan koordinat.");
       return;
     }
     setLocating(true);
-    setGeoStatus("Requesting device GPS...");
+    setGeoStatus("Meminta GPS perangkat...");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const next = {
@@ -198,12 +198,12 @@ export function ReportForm() {
         setManualLat(next.lat.toFixed(6));
         setManualLng(next.lng.toFixed(6));
         setGeoStatus(
-          `GPS locked (±${Math.round(pos.coords.accuracy)}m). Adjust pin if needed.`
+          `GPS terkunci (±${Math.round(pos.coords.accuracy)}m). Sesuaikan pin jika perlu.`
         );
         setLocating(false);
       },
       () => {
-        setGeoStatus("GPS denied. Click directly on the map or search OSM.");
+        setGeoStatus("GPS ditolak. Klik langsung di peta atau cari di OSM.");
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -215,7 +215,7 @@ export function ReportForm() {
     setErrorMessage(null);
 
     if (!imageFile) {
-      setErrorMessage("Please take or upload a photograph of the road damage.");
+      setErrorMessage("Silakan ambil atau unggah foto kerusakan jalan.");
       setMobileStep("photo");
       fileInputRef.current?.focus();
       return;
@@ -229,7 +229,7 @@ export function ReportForm() {
       (lat === 0 && lng === 0)
     ) {
       setErrorMessage(
-        "Set the hazard location using GPS, the map, or valid coordinates."
+        "Tentukan lokasi bahaya menggunakan GPS, peta, atau koordinat yang valid."
       );
       setMobileStep("location");
       return;
@@ -256,12 +256,12 @@ export function ReportForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed submitting road damage report.");
+        throw new Error(data.error || "Gagal mengirim laporan kerusakan jalan.");
       }
       setReceipt(data as SubmissionReceipt);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Failed submitting report."
+        err instanceof Error ? err.message : "Gagal mengirim laporan."
       );
     } finally {
       setSubmitting(false);
@@ -278,26 +278,26 @@ export function ReportForm() {
   function handleDownloadReceipt() {
     if (!receipt) return;
     const text = [
-      "ROADWATCH ANONYMOUS REPORT RECEIPT",
+      "BUKTI LAPORAN ANONIM MATAJALAN",
       "=====================================",
-      `Incident ID:         ${receipt.incidentNumber}`,
-      `Private Access Code: ${receipt.privateAccessToken}`,
-      `Public Incident URL: ${receipt.publicUrl}`,
-      `Coordinates:         ${receipt.incident.latitude}, ${receipt.incident.longitude}`,
-      `Current Status:      ${receipt.incident.status}`,
-      `Submitted At:        ${receipt.incident.createdAt}`,
+      `ID Insiden:          ${receipt.incidentNumber}`,
+      `Kode Akses Privat:   ${receipt.privateAccessToken}`,
+      `URL Insiden Publik:  ${receipt.publicUrl}`,
+      `Koordinat:           ${receipt.incident.latitude}, ${receipt.incident.longitude}`,
+      `Status Saat Ini:     ${STATUS_LABELS[receipt.incident.status] ?? receipt.incident.status}`,
+      `Dikirim Pada:        ${receipt.incident.createdAt}`,
       "",
-      "IMPORTANT: Keep your Private Access Code safe.",
-      "ROADWATCH does not store personal accounts or recover lost codes.",
-      "Use your Incident ID + Private Access Code at /track to manage",
-      "evidence, SP4N-LAPOR! ticket references, and repair verification.",
+      "PENTING: Simpan Kode Akses Privat Anda dengan aman.",
+      "MataJalan tidak menyimpan akun pribadi atau memulihkan kode yang hilang.",
+      "Gunakan ID Insiden + Kode Akses Privat Anda di /track untuk mengelola",
+      "bukti, referensi tiket SP4N-LAPOR!, dan verifikasi perbaikan.",
     ].join("\n");
 
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `roadwatch-receipt-${receipt.incidentNumber}.txt`;
+    a.download = `matajalan-receipt-${receipt.incidentNumber}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -319,18 +319,18 @@ export function ReportForm() {
                 DATA DITOLAK · BUKAN MASALAH JALANAN
               </p>
               <h2 className="mt-1 text-xl font-semibold text-red-100">
-                Submission Rejected — Off-Topic Image ({receipt.incidentNumber})
+                Pengiriman Ditolak — Gambar Tidak Relevan ({receipt.incidentNumber})
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-red-200">
                 {receipt.rejectionReason ||
-                  "AI Vision detected that this photograph is unrelated to road infrastructure or road damage."}
+                  "Visi AI mendeteksi bahwa foto ini tidak berkaitan dengan infrastruktur jalan atau kerusakan jalan."}
               </p>
             </div>
           </div>
 
           {receipt.aiAssessment.observations.length > 0 ? (
             <div className="rounded-xl border border-red-400/25 glass p-3 text-xs text-red-100">
-              <p className="font-semibold">AI Observations</p>
+              <p className="font-semibold">Observasi AI</p>
               <ul className="mt-1 list-disc pl-4 space-y-0.5">
                 {receipt.aiAssessment.observations.slice(0, 3).map((obs, idx) => (
                   <li key={idx}>{obs}</li>
@@ -343,11 +343,11 @@ export function ReportForm() {
             <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-red-100">
               <Trash2 className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
               {purgedNotice
-                ? "Rejected submission and photo permanently deleted."
-                : "Auto-deleting off-topic submission in:"}
+                ? "Pengiriman dan foto yang ditolak dihapus permanen."
+                : "Menghapus otomatis kiriman tidak relevan dalam:"}
             </span>
             <span className="font-mono text-base font-bold text-red-300 tabular-nums shrink-0">
-              {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
+              {purgedNotice ? "TERHAPUS" : `${secondsLeft ?? 60}d`}
             </span>
           </div>
 
@@ -362,7 +362,7 @@ export function ReportForm() {
               setSecondsLeft(null);
             }}
           >
-            Upload a Valid Road Damage Photo
+            Unggah Foto Kerusakan Jalan yang Valid
           </Button>
         </Card>
       </div>
@@ -381,14 +381,14 @@ export function ReportForm() {
               />
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-200">
-                  REPORT PERSISTED TO REGISTRY
+                  LAPORAN TERSIMPAN DI REGISTRI
                 </p>
                 <h2 className="mt-0.5 text-xl sm:text-2xl font-semibold text-white">
-                  Incident {receipt.incidentNumber} recorded
+                  Insiden {receipt.incidentNumber} tercatat
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-200">
-                  Save your private access code below before leaving. No account
-                  or email is stored to recover it.
+                  Simpan kode akses privat Anda di bawah sebelum pergi. Tidak ada
+                  akun atau email yang disimpan untuk memulihkannya.
                 </p>
               </div>
             </div>
@@ -396,7 +396,7 @@ export function ReportForm() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-white/12 glass p-3.5">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                  INCIDENT ID
+                  ID INSIDEN
                 </p>
                 <p className="mt-1 font-mono text-lg font-bold text-white">
                   {receipt.incidentNumber}
@@ -404,7 +404,7 @@ export function ReportForm() {
               </div>
               <div className="rounded-xl border border-red-400/25 glass p-3.5">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-red-300">
-                  PRIVATE ACCESS CODE (SHOWN ONCE)
+                  KODE AKSES PRIVAT (DITAMPILKAN SEKALI)
                 </p>
                 <p className="mt-1 font-mono text-sm sm:text-base font-bold break-all text-white">
                   {receipt.privateAccessToken}
@@ -416,9 +416,10 @@ export function ReportForm() {
               role="alert"
               className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-xs text-amber-100"
             >
-              <strong>Important:</strong> ROADWATCH stores only a cryptographic
-              hash of this code. Use your Incident ID + code at{" "}
-              <code className="font-mono">/track</code> to escalate or audit.
+              <strong>Penting:</strong> MataJalan hanya menyimpan hash
+              kriptografis dari kode ini. Gunakan ID Insiden + kode Anda di{" "}
+              <code className="font-mono">/track</code> untuk melakukan eskalasi
+              atau audit.
             </div>
           </div>
 
@@ -427,12 +428,12 @@ export function ReportForm() {
               {copiedToken ? (
                 <>
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Code Copied
+                  Kode Tersalin
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy Code
+                  Salin Kode
                 </>
               )}
             </Button>
@@ -443,13 +444,13 @@ export function ReportForm() {
               onClick={handleDownloadReceipt}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Receipt (.txt)
+              Bukti (.txt)
             </Button>
             <Link
               href={`/incidents/${receipt.incidentNumber}`}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#b31220]"
             >
-              View Public Incident &amp; SP4N-LAPOR!
+              Lihat Insiden Publik &amp; SP4N-LAPOR!
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -459,7 +460,7 @@ export function ReportForm() {
           <Card className="rw-scroll-panel flex-1 p-5 rounded-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
-                AI VISION TRIAGE
+                TRIASE VISI AI
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <StatusBadge status={receipt.incident.status} className="text-[10px]" />
@@ -469,20 +470,20 @@ export function ReportForm() {
             </div>
             <h3 className="mt-2 text-base font-semibold text-white">
               {receipt.aiAssessment.processingStatus === "COMPLETED"
-                ? "Automated Visual Assessment Complete"
-                : "Saved in Pending Review State"}
+                ? "Penilaian Visual Otomatis Selesai"
+                : "Disimpan dalam Status Menunggu Tinjauan"}
             </h3>
 
             {receipt.aiAssessment.processingStatus === "COMPLETED" ? (
               <div className="mt-3 space-y-2.5 text-xs text-slate-200">
                 <p className="font-mono text-[11px] text-slate-400">
-                  Model: {receipt.aiAssessment.modelIdentifier} · Confidence:{" "}
+                  Model: {receipt.aiAssessment.modelIdentifier} · Keyakinan:{" "}
                   {receipt.aiAssessment.confidence !== null
                     ? `${Math.round(receipt.aiAssessment.confidence * 100)}%`
-                    : "N/A"}
+                    : "Tidak Tersedia"}
                 </p>
                 <div>
-                  <p className="font-semibold text-white">Observations</p>
+                  <p className="font-semibold text-white">Observasi</p>
                   <ul className="mt-1 list-disc pl-4 space-y-0.5">
                     {receipt.aiAssessment.observations.map((obs, idx) => (
                       <li key={idx}>{obs}</li>
@@ -490,7 +491,7 @@ export function ReportForm() {
                   </ul>
                 </div>
                 <div>
-                  <p className="font-semibold text-white">Limitations</p>
+                  <p className="font-semibold text-white">Keterbatasan</p>
                   <ul className="mt-1 list-disc pl-4 space-y-0.5 text-slate-300">
                     {receipt.aiAssessment.limitations.map((lim, idx) => (
                       <li key={idx}>{lim}</li>
@@ -501,7 +502,7 @@ export function ReportForm() {
             ) : (
               <p className="mt-2 text-xs text-slate-300">
                 {receipt.aiAssessment.errorMessage ||
-                  "AI analysis unavailable; your incident and photo are safely stored."}
+                  "Analisis AI tidak tersedia; insiden dan foto Anda tersimpan dengan aman."}
               </p>
             )}
           </Card>
@@ -515,7 +516,7 @@ export function ReportForm() {
                 />
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-white">
-                    Nearby existing reports detected
+                    Laporan terdekat yang sudah ada terdeteksi
                   </h3>
                   <ul className="mt-1.5 space-y-1">
                     {receipt.nearbyDuplicates.slice(0, 2).map((dup) => (
@@ -530,7 +531,7 @@ export function ReportForm() {
                           href={`/incidents/${dup.incidentNumber}`}
                           className="font-semibold text-[#ff8a8d] underline shrink-0"
                         >
-                          Inspect
+                          Periksa
                         </Link>
                       </li>
                     ))}
@@ -552,7 +553,7 @@ export function ReportForm() {
     >
       {/* Honeypot */}
       <div aria-hidden="true" className="hidden">
-        <label htmlFor="website-hp">Leave blank</label>
+        <label htmlFor="website-hp">Biarkan kosong</label>
         <input
           id="website-hp"
           name="website"
@@ -569,7 +570,7 @@ export function ReportForm() {
           role="alert"
           className="shrink-0 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-200"
         >
-          <strong>Unable to submit:</strong> {errorMessage}
+          <strong>Tidak dapat mengirim:</strong> {errorMessage}
         </div>
       ) : null}
 
@@ -577,9 +578,9 @@ export function ReportForm() {
       <div className="shrink-0 flex lg:hidden items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] p-1">
         {(
           [
-            { key: "photo", label: "01 Photo", icon: Camera },
-            { key: "location", label: "02 Location", icon: MapPin },
-            { key: "details", label: "03 Context", icon: FileText },
+            { key: "photo", label: "01 Foto", icon: Camera },
+            { key: "location", label: "02 Lokasi", icon: MapPin },
+            { key: "details", label: "03 Konteks", icon: FileText },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -621,10 +622,10 @@ export function ReportForm() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
-                  STEP 01 · REQUIRED PHOTOGRAPH
+                  LANGKAH 01 · FOTO WAJIB
                 </p>
                 <h2 className="text-sm font-semibold text-white">
-                  Road Damage Evidence
+                  Bukti Kerusakan Jalan
                 </h2>
               </div>
               {imageFile ? (
@@ -636,7 +637,7 @@ export function ReportForm() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                  Replace
+                  Ganti
                 </Button>
               ) : null}
             </div>
@@ -657,7 +658,7 @@ export function ReportForm() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
-                  alt="Preview of selected road damage photograph"
+                  alt="Pratinjau foto kerusakan jalan terpilih"
                   className="h-28 sm:h-32 w-full object-cover"
                 />
                 <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-300 border-t border-white/10">
@@ -678,10 +679,10 @@ export function ReportForm() {
                 </span>
                 <div>
                   <span className="block text-sm font-semibold text-white">
-                    Take Photo or Choose Image
+                    Ambil Foto atau Pilih Gambar
                   </span>
                   <span className="block text-[11px] text-slate-400">
-                    JPEG, PNG, WebP · Auto-compressed · Avoid faces/plates
+                    JPEG, PNG, WebP · Kompres otomatis · Hindari wajah/pelat
                   </span>
                 </div>
               </button>
@@ -698,10 +699,10 @@ export function ReportForm() {
             <div className="rw-scroll-panel flex-1 space-y-2.5 pr-1">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                  STEP 03 · STREET CONTEXT (OPTIONAL)
+                  LANGKAH 03 · KONTEKS JALAN (OPSIONAL)
                 </p>
                 <h2 className="text-sm font-semibold text-white">
-                  Describe Road &amp; Hazard Impact
+                  Jelaskan Jalan &amp; Dampak Bahaya
                 </h2>
               </div>
 
@@ -711,7 +712,7 @@ export function ReportForm() {
                     htmlFor="road-name"
                     className="block text-[11px] font-medium text-slate-300 mb-1"
                   >
-                    Road / Street Name
+                    Nama Jalan
                   </label>
                   <input
                     id="road-name"
@@ -730,7 +731,7 @@ export function ReportForm() {
                     htmlFor="municipality"
                     className="block text-[11px] font-medium text-slate-300 mb-1"
                   >
-                    City / District
+                    Kota / Kabupaten
                   </label>
                   <input
                     id="municipality"
@@ -751,7 +752,7 @@ export function ReportForm() {
                     htmlFor="location-desc"
                     className="block text-[11px] font-medium text-slate-300 mb-1"
                   >
-                    Landmark / Lane
+                    Patokan / Lajur
                   </label>
                   <input
                     id="location-desc"
@@ -770,7 +771,7 @@ export function ReportForm() {
                     htmlFor="damage-category"
                     className="block text-[11px] font-medium text-slate-300 mb-1"
                   >
-                    Damage Category
+                    Kategori Kerusakan
                   </label>
                   <select
                     id="damage-category"
@@ -779,7 +780,7 @@ export function ReportForm() {
                     onChange={(e) => setReporterDamageType(e.target.value)}
                     className="rw-select w-full px-2.5 text-xs"
                   >
-                    <option value="">Let AI / Reviewers classify</option>
+                    <option value="">Biarkan AI / Peninjau mengklasifikasi</option>
                     {DAMAGE_CATEGORIES.filter((c) => c !== "UNVERIFIABLE").map(
                       (cat) => (
                         <option key={cat} value={cat}>
@@ -796,7 +797,7 @@ export function ReportForm() {
                   htmlFor="incident-desc"
                   className="block text-[11px] font-medium text-slate-300 mb-1"
                 >
-                  Hazard Description
+                  Deskripsi Bahaya
                 </label>
                 <textarea
                   id="incident-desc"
@@ -805,7 +806,7 @@ export function ReportForm() {
                   maxLength={1500}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Hazard size, water pooling, or motorcyclist safety risks..."
+                  placeholder="Ukuran bahaya, genangan air, atau risiko keselamatan pengendara..."
                   className="rw-textarea min-h-[60px] w-full p-2.5 text-xs"
                 />
               </div>
@@ -813,7 +814,7 @@ export function ReportForm() {
 
             <div className="shrink-0 mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-3">
               <p className="text-[11px] text-slate-400 leading-snug">
-                Public infrastructure record · Zero identity stored.
+                Catatan infrastruktur publik · Tanpa data identitas.
               </p>
               <Button
                 type="submit"
@@ -823,7 +824,7 @@ export function ReportForm() {
                 className="shrink-0 min-h-[40px] px-4"
               >
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {submitting ? "Submitting..." : "Submit Report"}
+                {submitting ? "Mengirim..." : "Kirim Laporan"}
               </Button>
             </div>
           </Card>
@@ -839,10 +840,10 @@ export function ReportForm() {
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
-                STEP 02 · REQUIRED LOCATION
+                LANGKAH 02 · LOKASI WAJIB
               </p>
               <h2 className="text-sm font-semibold text-white truncate">
-                Pin Exact Location on OpenStreetMap
+                Tandai Lokasi Tepat di OpenStreetMap
               </h2>
             </div>
 
@@ -864,7 +865,7 @@ export function ReportForm() {
                 disabled={locating}
               >
                 <LocateFixed className="h-3.5 w-3.5 text-[#ff8a8d]" aria-hidden="true" />
-                {locating ? "Locating..." : "Use Device GPS"}
+                {locating ? "Mencari lokasi..." : "Gunakan GPS Perangkat"}
               </Button>
             </div>
           </div>
@@ -894,7 +895,7 @@ export function ReportForm() {
                 htmlFor="lat-input"
                 className="block text-[11px] font-medium text-slate-300 mb-1"
               >
-                Latitude <span aria-hidden="true">*</span>
+                Lintang <span aria-hidden="true">*</span>
               </label>
               <input
                 id="lat-input"
@@ -915,7 +916,7 @@ export function ReportForm() {
                 htmlFor="lng-input"
                 className="block text-[11px] font-medium text-slate-300 mb-1"
               >
-                Longitude <span aria-hidden="true">*</span>
+                Bujur <span aria-hidden="true">*</span>
               </label>
               <input
                 id="lng-input"

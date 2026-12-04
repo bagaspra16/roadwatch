@@ -14,10 +14,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ logs });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED_ADMIN") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
     return NextResponse.json(
-      { error: "Failed loading audit logs." },
+      { error: "Gagal memuat log audit." },
       { status: 500 }
     );
   }

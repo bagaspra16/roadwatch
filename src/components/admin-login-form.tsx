@@ -28,14 +28,14 @@ export function AdminLoginForm({
         body: JSON.stringify({ passcode }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Invalid passcode.");
+      if (!res.ok) throw new Error(data.error || "Sandi tidak valid.");
       router.push("/admin");
       router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Failed verifying administrator passcode."
+          : "Gagal memverifikasi sandi administrator."
       );
     } finally {
       setLoading(false);
@@ -46,14 +46,14 @@ export function AdminLoginForm({
     <Card className="mx-auto w-full max-w-md rounded-3xl p-6 sm:p-8">
       <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#ff8a8d]">
         <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-        PASSCODE ACCESS ONLY
+        HANYA AKSES SANDI
       </div>
       <h1 className="display-font mt-2 text-2xl sm:text-3xl tracking-tight text-white">
-        ROADWATCH Admin Access
+        Akses Admin MataJalan
       </h1>
       <p className="mt-1.5 text-xs sm:text-sm text-slate-300">
-        Enter the administrator passcode to open the moderation, AI override,
-        and repair verification console.
+        Masukkan sandi administrator untuk membuka konsol moderasi, penimpaan
+        AI, dan verifikasi perbaikan.
       </p>
 
       {!passcodeConfigured ? (
@@ -62,11 +62,11 @@ export function AdminLoginForm({
           className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3.5 text-xs text-amber-100 space-y-1"
         >
           <p className="font-semibold">
-            Administrator passcode is not configured
+            Sandi administrator belum dikonfigurasi
           </p>
           <p>
-            Set <code>ROADWATCH_LOCAL_ADMIN_PASSCODE</code> in{" "}
-            <code>.env.local</code> to enable passcode access.
+            Atur <code>ROADWATCH_LOCAL_ADMIN_PASSCODE</code> di{" "}
+            <code>.env.local</code> untuk mengaktifkan akses sandi.
           </p>
         </div>
       ) : null}
@@ -86,7 +86,7 @@ export function AdminLoginForm({
             htmlFor="admin-passcode"
             className="block text-xs sm:text-sm font-medium text-white mb-1.5"
           >
-            Admin Passcode <span aria-hidden="true">*</span>
+            Sandi Admin <span aria-hidden="true">*</span>
           </label>
           <div className="relative">
             <input
@@ -97,13 +97,13 @@ export function AdminLoginForm({
               autoComplete="current-password"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Enter admin passcode..."
+              placeholder="Masukkan sandi admin..."
               className="rw-input w-full px-3.5 pr-12"
             />
             <button
               type="button"
               aria-pressed={showPasscode}
-              aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+              aria-label={showPasscode ? "Sembunyikan sandi" : "Tampilkan sandi"}
               onClick={() => setShowPasscode((prev) => !prev)}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-300 hover:bg-white/10 cursor-pointer"
             >
@@ -123,7 +123,7 @@ export function AdminLoginForm({
           className="w-full"
         >
           <KeyRound className="h-4 w-4" aria-hidden="true" />
-          {loading ? "Verifying Passcode..." : "Unlock Admin Console"}
+          {loading ? "Memverifikasi Sandi..." : "Buka Konsol Admin"}
         </Button>
       </form>
     </Card>

@@ -34,15 +34,15 @@ export async function GET(
       includePrivateFields: true,
     });
     if (!bundle) {
-      return NextResponse.json({ error: "Incident not found." }, { status: 404 });
+      return NextResponse.json({ error: "Insiden tidak ditemukan." }, { status: 404 });
     }
     return NextResponse.json(bundle);
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED_ADMIN") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
     return NextResponse.json(
-      { error: "Failed loading admin incident detail." },
+      { error: "Gagal memuat detail insiden admin." },
       { status: 500 }
     );
   }
@@ -59,7 +59,7 @@ export async function PATCH(
     const parsed = moderateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid moderation payload.", details: parsed.error.flatten() },
+        { error: "Payload moderasi tidak valid.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -73,7 +73,7 @@ export async function PATCH(
     return NextResponse.json({ incident: updated });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED_ADMIN") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
     return NextResponse.json(
       {

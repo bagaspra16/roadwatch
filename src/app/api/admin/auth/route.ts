@@ -15,7 +15,7 @@ const loginSchema = z
     password: z.string().min(1).optional(),
   })
   .refine((data) => Boolean((data.passcode ?? data.password)?.trim()), {
-    message: "Administrator passcode is required.",
+    message: "Sandi administrator diperlukan.",
   });
 
 function timingSafePasscodeMatch(input: string, expected: string): boolean {
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const rate = checkRateLimit("admin_login", clientId, 10, 15 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: `Too many login attempts. Wait ${rate.retryAfterSeconds}s.` },
+        { error: `Terlalu banyak percobaan masuk. Tunggu ${rate.retryAfterSeconds} detik.` },
         { status: 429 }
       );
     }
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Administrator passcode is required." },
+        { error: "Sandi administrator diperlukan." },
         { status: 400 }
       );
     }
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Administrator passcode is not configured. Set ROADWATCH_LOCAL_ADMIN_PASSCODE in .env.local.",
+            "Sandi administrator belum dikonfigurasi. Atur ROADWATCH_LOCAL_ADMIN_PASSCODE di .env.local.",
         },
         { status: 503 }
       );
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
 
     if (!timingSafePasscodeMatch(submitted, expected)) {
       return NextResponse.json(
-        { error: "Invalid administrator passcode." },
+        { error: "Sandi administrator tidak valid." },
         { status: 401 }
       );
     }
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       authenticated: true,
       admin: {
         userId: "00000000-0000-0000-0000-000000000001",
-        email: "admin@roadwatch.local",
+        email: "admin@matajalan.local",
         role: "ADMIN",
         authProvider: "local_passcode",
       },
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Authentication failed." },
+      { error: err instanceof Error ? err.message : "Autentikasi gagal." },
       { status: 500 }
     );
   }

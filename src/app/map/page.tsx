@@ -5,9 +5,9 @@ import { PublicMapExplorer } from "@/components/public-map-explorer";
 import { getRepository } from "@/lib/repositories";
 
 export const metadata: Metadata = {
-  title: "Public Road Hazard Map",
+  title: "Peta Bahaya Jalan Publik",
   description:
-    "Explore verified public road damage reports, severity clusters, and escalation status across the ROADWATCH registry.",
+    "Jelajahi laporan kerusakan jalan publik yang terverifikasi, kluster tingkat keparahan, dan status eskalasi di seluruh registri MataJalan.",
 };
 
 async function MapDataLoader() {

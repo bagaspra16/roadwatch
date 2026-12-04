@@ -7,9 +7,9 @@ import { getRepository } from "@/lib/repositories";
 import { getAuthenticatedAdmin } from "@/lib/security/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Admin Console",
+  title: "Konsol Admin",
   description:
-    "Protected ROADWATCH moderation, AI audit, duplicate resolution, and repair verification workspace.",
+    "Ruang kerja moderasi, audit AI, penyelesaian duplikat, dan verifikasi perbaikan MataJalan yang terlindungi.",
 };
 
 async function AdminGate() {

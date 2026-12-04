@@ -87,7 +87,7 @@ export async function submitAnonymousIncident(
   input: SubmitIncidentInput
 ): Promise<SubmitIncidentResult> {
   if (!isValidCoordinates(input.latitude, input.longitude)) {
-    throw new Error("Valid geographic coordinates (latitude and longitude) are required.");
+    throw new Error("Koordinat geografis yang valid (lintang dan bujur) diperlukan.");
   }
 
   const repo = getRepository();
@@ -244,7 +244,7 @@ export async function submitAnonymousIncident(
     const isOffTopic = p.is_road_context === false;
     rejectionReason = isOffTopic
       ? p.rejection_reason ||
-        "Uploaded photograph does not show road infrastructure or road damage."
+        "Foto yang diunggah tidak menunjukkan infrastruktur jalan atau kerusakan jalan."
       : null;
 
     aiAssessment = await repo.createAiAssessment({
@@ -266,7 +266,7 @@ export async function submitAnonymousIncident(
       limitations: p.limitations,
       needsHumanReview: isOffTopic ? false : p.needs_human_review,
       recommendedAction: isOffTopic
-        ? "Submission rejected automatically: upload a clear photograph of actual road damage."
+        ? "Pengiriman ditolak otomatis: unggah foto kerusakan jalan yang jelas."
         : p.recommended_action,
       verificationOutcome: null,
       rawResponse: aiResult.rawResponse,
@@ -299,7 +299,7 @@ export async function submitAnonymousIncident(
         toStatus: "REJECTED",
         changedByType: "SYSTEM",
         changedById: null,
-        reason: `Auto-rejected off-topic image (${aiResult.modelIdentifier}): ${rejectionReason} Scheduled for permanent deletion in ${autoDeleteInSeconds}s.`,
+        reason: `Gambar di luar topik ditolak otomatis (${aiResult.modelIdentifier}): ${rejectionReason} Dijadwalkan dihapus permanen dalam ${autoDeleteInSeconds} detik.`,
       });
 
       const timer = setTimeout(() => {
@@ -330,8 +330,8 @@ export async function submitAnonymousIncident(
         changedById: null,
         reason:
           nextStatus === "PUBLISHED"
-            ? `AI vision triage completed (${aiResult.modelIdentifier}). Incident published to hazard registry.`
-            : `AI vision flagged evidence for human review (${aiResult.modelIdentifier}).`,
+            ? `Triase visi AI selesai (${aiResult.modelIdentifier}). Insiden dipublikasikan ke registri bahaya.`
+            : `Visi AI menandai bukti untuk tinjauan manusia (${aiResult.modelIdentifier}).`,
       });
     }
   } else {
@@ -353,10 +353,10 @@ export async function submitAnonymousIncident(
       confidence: null,
       observations: [],
       limitations: [
-        "Automated vision analysis did not complete; queued for human/pending review.",
+        "Analisis visi otomatis tidak selesai; diantrekan untuk tinjauan manusia/tertunda.",
       ],
       needsHumanReview: true,
-      recommendedAction: "Review submitted photograph manually.",
+      recommendedAction: "Tinjau foto yang dikirim secara manual.",
       verificationOutcome: null,
       rawResponse: aiResult.rawResponse,
       errorCode: aiResult.errorCode,
@@ -381,8 +381,8 @@ export async function submitAnonymousIncident(
       changedById: null,
       reason:
         aiResult.status === "SKIPPED_NO_CONFIG"
-          ? "Saved report without AI triage (Groq credentials not configured). Queued for review."
-          : `Saved report safely after AI provider error (${aiResult.errorCode ?? "UNKNOWN"}). Queued for review.`,
+          ? "Laporan disimpan tanpa triase AI (kredensial Groq belum dikonfigurasi). Diantrekan untuk tinjauan."
+          : `Laporan disimpan dengan aman setelah kesalahan penyedia AI (${aiResult.errorCode ?? "TIDAK DIKETAHUI"}). Diantrekan untuk tinjauan.`,
     });
   }
 
@@ -428,27 +428,27 @@ export async function verifyAnonymousReportAccess(params: {
   const repo = getRepository();
   const incident = await repo.getIncidentByNumber(params.incidentNumber);
   if (!incident) {
-    throw new Error("Invalid Incident ID or access code.");
+    throw new Error("ID Insiden atau kode akses tidak valid.");
   }
 
   const access = await repo.getAnonymousAccessByIncidentId(incident.id);
   if (!access || access.revokedAt) {
-    throw new Error("Invalid Incident ID or access code.");
+    throw new Error("ID Insiden atau kode akses tidak valid.");
   }
 
   if (new Date(access.expiresAt).getTime() < Date.now()) {
-    throw new Error("This private access code has expired.");
+    throw new Error("Kode akses privat ini telah kedaluwarsa.");
   }
 
   const normalized = normalizeAccessToken(params.accessToken);
   if (!verifyAccessTokenHash(normalized, access.tokenHash)) {
-    throw new Error("Invalid Incident ID or access code.");
+    throw new Error("ID Insiden atau kode akses tidak valid.");
   }
 
   await repo.touchAnonymousAccess(incident.id);
   const bundle = await repo.getIncidentDetailBundle(incident.id);
   if (!bundle) {
-    throw new Error("Incident record could not be loaded.");
+    throw new Error("Catatan insiden tidak dapat dimuat.");
   }
 
   return { incident, bundle };
@@ -463,7 +463,7 @@ export async function addEvidenceToIncident(params: {
 }): Promise<{ media: Awaited<ReturnType<ReturnType<typeof getRepository>["createIncidentMedia"]>> }> {
   const repo = getRepository();
   const incident = await repo.getIncidentById(params.incidentId);
-  if (!incident) throw new Error("Incident not found.");
+  if (!incident) throw new Error("Insiden tidak ditemukan.");
 
   const storagePath = buildStoragePath(
     incident.id,
@@ -497,7 +497,7 @@ export async function addEvidenceToIncident(params: {
       toStatus: target,
       changedByType: params.uploadedByType,
       changedById: null,
-      reason: "Additional photographic evidence uploaded.",
+      reason: "Bukti foto tambahan diunggah.",
     });
   }
 
@@ -514,7 +514,7 @@ export async function submitCommunityConfirmation(params: {
   const repo = getRepository();
   const incident = await repo.getIncidentByNumber(params.incidentNumber);
   if (!incident || incident.visibility !== "PUBLIC") {
-    throw new Error("Public incident not found.");
+    throw new Error("Insiden publik tidak ditemukan.");
   }
 
   const fingerprintHash = hashFingerprint(params.clientIdentifier);
@@ -606,10 +606,10 @@ export async function prepareOfficialComplaintPackage(params: {
 }): Promise<OfficialSubmissionRecord> {
   const repo = getRepository();
   const incident = await repo.getIncidentByNumber(params.incidentNumber);
-  if (!incident) throw new Error("Incident not found.");
+  if (!incident) throw new Error("Insiden tidak ditemukan.");
 
   const bundle = await repo.getIncidentDetailBundle(incident.id);
-  if (!bundle) throw new Error("Incident details unavailable.");
+  if (!bundle) throw new Error("Detail insiden tidak tersedia.");
 
   const authority = recommendRoadAuthority({
     roadName: incident.roadName,
@@ -652,12 +652,14 @@ export async function prepareOfficialComplaintPackage(params: {
           assessedAt: latestAi.assessedAt,
           observations: latestAi.observations,
           limitations: latestAi.limitations,
+          recommendedAction: latestAi.recommendedAction,
           disclaimer:
-            "AI visual triage is an assistive summary only and is not a certified civil engineering inspection.",
+            "Triase visual AI hanya berupa ringkasan bantu dan bukan inspeksi teknik sipil tersertifikasi.",
         }
       : {
           status: "PENDING_OR_UNAVAILABLE",
-          limitations: ["Automated AI assessment not completed."],
+          statusLabel: "Menunggu atau Tidak Tersedia",
+          limitations: ["Penilaian AI otomatis belum selesai."],
         },
     communityConfirmations: bundle.confirmationCounts,
     recommendedAuthority: authority.recommendedAuthority,
@@ -695,7 +697,7 @@ export async function prepareOfficialComplaintPackage(params: {
         changedByType: "SYSTEM",
         changedById: null,
         reason:
-          "Structured official complaint package prepared for SP4N-LAPOR! assisted submission.",
+          "Paket keluhan resmi terstruktur telah disiapkan untuk pengiriman terbantu SP4N-LAPOR!.",
       });
     }
   }
@@ -710,14 +712,14 @@ function buildFormattedComplaintText(
   counts: Record<ConfirmationType, number>
 ): string {
   return [
-    `LAPORAN KERUSAKAN JALAN — ROADWATCH (${incident.incidentNumber})`,
+    `LAPORAN KERUSAKAN JALAN — MATAJALAN (${incident.incidentNumber})`,
     `Tanggal Persiapan Laporan: ${new Date().toISOString().slice(0, 10)}`,
     `Kategori Kerusakan: ${DAMAGE_CATEGORY_LABELS[incident.damageType]}`,
     `Tingkat Keparahan Visual (Indikatif): ${SEVERITY_LABELS[incident.severity]}`,
     `Koordinat GPS: ${incident.latitude.toFixed(6)}, ${incident.longitude.toFixed(6)}`,
     `Lokasi: ${[incident.roadName, incident.municipality, incident.locationDescription].filter(Boolean).join(" — ") || "Lihat peta koordinat"}`,
     `Tautan Peta: ${buildGoogleMapsLink(incident.latitude, incident.longitude)}`,
-    `Tautan Bukti Publik ROADWATCH: ${getAppUrl()}/incidents/${incident.incidentNumber}`,
+    `Tautan Bukti Publik MataJalan: ${getAppUrl()}/incidents/${incident.incidentNumber}`,
     "",
     `Deskripsi Pelapor:`,
     incident.description || "(Tidak ada catatan tambahan pelapor)",
@@ -727,6 +729,7 @@ function buildFormattedComplaintText(
       ? ai.observations.map((o) => `- ${o}`).join("\n")
       : "- Menunggu verifikasi visual manual",
     `Keterbatasan: ${ai?.limitations.join("; ") || "Penilaian kedalaman & struktur jalan tidak dapat dipastikan hanya dari foto."}`,
+    `Rekomendasi AI: ${ai?.recommendedAction ?? "Menunggu penilaian visual manual"}`,
     "",
     `Konfirmasi Komunitas: Masih rusak (${counts.STILL_DAMAGED}), Memburuk (${counts.WORSENING})`,
     `Rekomendasi Instansi Tujuan: ${authority.recommendedAuthority}`,
@@ -744,10 +747,10 @@ export async function recordOfficialSubmissionReference(params: {
 }): Promise<OfficialSubmissionRecord> {
   const repo = getRepository();
   const existing = await repo.getOfficialSubmissionById(params.submissionId);
-  if (!existing) throw new Error("Official submission record not found.");
+  if (!existing) throw new Error("Catatan pengiriman resmi tidak ditemukan.");
 
   const incident = await repo.getIncidentById(existing.incidentId);
-  if (!incident) throw new Error("Parent incident not found.");
+  if (!incident) throw new Error("Insiden induk tidak ditemukan.");
 
   let evidenceMediaId = existing.submissionEvidenceMediaId;
   if (params.evidenceImage) {
@@ -769,7 +772,7 @@ export async function recordOfficialSubmissionReference(params: {
       sha256Hash: params.evidenceImage.sha256Hash,
       evidenceStage: "SUBMISSION_PROOF",
       uploadedByType: params.actorType,
-      caption: "SP4N-LAPOR! submission confirmation proof",
+      caption: "Bukti konfirmasi pengiriman SP4N-LAPOR!",
     });
     evidenceMediaId = media.id;
   }
@@ -787,7 +790,7 @@ export async function recordOfficialSubmissionReference(params: {
 
   if (!hasTicketOrProof) {
     throw new Error(
-      "Please enter an official ticket/reference number or upload submission confirmation evidence."
+      "Masukkan nomor tiket/referensi resmi atau unggah bukti konfirmasi pengiriman."
     );
   }
 
@@ -809,7 +812,7 @@ export async function recordOfficialSubmissionReference(params: {
       toStatus: "SUBMITTED_TO_AUTHORITY",
       changedByType: params.actorType,
       changedById: params.actorId ?? null,
-      reason: `Official SP4N-LAPOR! reference recorded (${updated.externalTicketNumber ?? "screenshot proof attached"}).`,
+      reason: `Referensi resmi SP4N-LAPOR! tercatat (${updated.externalTicketNumber ?? "bukti tangkapan layar dilampirkan"}).`,
     });
   }
 
@@ -828,18 +831,18 @@ export async function submitRepairVerificationEvidence(params: {
 }> {
   const repo = getRepository();
   const incident = await repo.getIncidentByNumber(params.incidentNumber);
-  if (!incident) throw new Error("Incident not found.");
+  if (!incident) throw new Error("Insiden tidak ditemukan.");
 
   const bundle = await repo.getIncidentDetailBundle(incident.id);
   if (!bundle || bundle.media.length === 0) {
-    throw new Error("Original baseline photograph is missing; cannot compare.");
+    throw new Error("Foto dasar awal tidak ditemukan; tidak dapat membandingkan.");
   }
 
   const beforeMedia =
     bundle.media.find((m) => m.evidenceStage === "INITIAL") ?? bundle.media[0]!;
   const beforeBytes = await repo.readEvidenceBytes(beforeMedia.storagePath);
   if (!beforeBytes) {
-    throw new Error("Baseline photograph bytes could not be read from storage.");
+    throw new Error("Data foto dasar tidak dapat dibaca dari penyimpanan.");
   }
 
   const afterStoragePath = buildStoragePath(
@@ -861,7 +864,7 @@ export async function submitRepairVerificationEvidence(params: {
     sha256Hash: params.image.sha256Hash,
     evidenceStage: "REPAIR_CLAIM",
     uploadedByType: params.uploadedByType,
-    caption: params.notes?.trim() || "Repair verification after-photo",
+    caption: params.notes?.trim() || "Foto sesudah untuk verifikasi perbaikan",
   });
 
   const aiResult = await compareRepairEvidenceImages({
@@ -900,12 +903,12 @@ export async function submitRepairVerificationEvidence(params: {
     observations: aiResult.parsed?.observations ?? [],
     limitations:
       aiResult.parsed?.limitations ?? [
-        "Automated before/after comparison did not complete; human review required.",
+        "Perbandingan sebelum/sesudah otomatis tidak selesai; diperlukan tinjauan manusia.",
       ],
     needsHumanReview: true,
     recommendedAction:
       aiResult.parsed?.recommended_action ??
-      "Human reviewer must compare before and after images.",
+      "Peninjau manusia harus membandingkan gambar sebelum dan sesudah.",
     verificationOutcome: recommendedOutcome,
     rawResponse: aiResult.rawResponse,
     errorCode: aiResult.errorCode,
@@ -933,7 +936,7 @@ export async function submitRepairVerificationEvidence(params: {
       toStatus: "VERIFICATION_PENDING",
       changedByType: params.uploadedByType,
       changedById: params.actorId ?? null,
-      reason: `Repair verification photo submitted. AI preliminary recommendation: ${recommendedOutcome}. Awaiting human audit.`,
+      reason: `Foto verifikasi perbaikan dikirim. Rekomendasi awal AI: ${recommendedOutcome}. Menunggu audit manusia.`,
     });
   }
 
@@ -954,17 +957,17 @@ export async function adminReviewRepairVerification(params: {
   const verification = await repo.getRepairVerificationById(
     params.verificationId
   );
-  if (!verification) throw new Error("Repair verification not found.");
+  if (!verification) throw new Error("Verifikasi perbaikan tidak ditemukan.");
 
   if (
     params.humanDecision === "OVERRIDDEN" &&
     (!params.overrideReason || params.overrideReason.trim().length < 5)
   ) {
-    throw new Error("A clear override reason is mandatory when overriding AI.");
+    throw new Error("Alasan penimpaan yang jelas wajib diisi saat menimpa hasil AI.");
   }
 
   const incident = await repo.getIncidentById(verification.incidentId);
-  if (!incident) throw new Error("Incident not found.");
+  if (!incident) throw new Error("Insiden tidak ditemukan.");
 
   const updated = await repo.reviewRepairVerification({
     verificationId: verification.id,
@@ -1012,7 +1015,7 @@ export async function adminReviewRepairVerification(params: {
       toStatus: nextStatus,
       changedByType: "ADMIN",
       changedById: params.reviewerId,
-      reason: `Admin repair audit (${params.humanDecision}): final outcome ${params.finalOutcome}${params.overrideReason ? ` — ${params.overrideReason}` : ""}`,
+      reason: `Audit perbaikan oleh admin (${params.humanDecision}): hasil akhir ${params.finalOutcome}${params.overrideReason ? ` — ${params.overrideReason}` : ""}`,
     });
   }
 
@@ -1044,19 +1047,19 @@ export async function inspectMonitoringCheckpoint(params: {
 }> {
   const repo = getRepository();
   const checkpoint = await repo.getRepairMonitoringById(params.checkpointId);
-  if (!checkpoint) throw new Error("Monitoring checkpoint not found.");
+  if (!checkpoint) throw new Error("Titik pemantauan tidak ditemukan.");
 
   const incident = await repo.getIncidentById(checkpoint.incidentId);
-  if (!incident) throw new Error("Incident not found.");
+  if (!incident) throw new Error("Insiden tidak ditemukan.");
 
   const bundle = await repo.getIncidentDetailBundle(incident.id);
   const baseline =
     bundle?.media.find((m) => m.evidenceStage === "INITIAL") ??
     bundle?.media[0];
-  if (!baseline) throw new Error("Baseline image unavailable.");
+  if (!baseline) throw new Error("Gambar dasar tidak tersedia.");
 
   const baselineBytes = await repo.readEvidenceBytes(baseline.storagePath);
-  if (!baselineBytes) throw new Error("Baseline bytes missing.");
+  if (!baselineBytes) throw new Error("Data gambar dasar hilang.");
 
   const stage: EvidenceStage =
     checkpoint.checkpointDay === 30
@@ -1086,7 +1089,7 @@ export async function inspectMonitoringCheckpoint(params: {
     uploadedByType: params.uploadedByType,
     caption:
       params.notes?.trim() ||
-      `${checkpoint.checkpointDay}-day follow-up inspection photo`,
+      `Foto pemeriksaan lanjutan hari ke-${checkpoint.checkpointDay}`,
   });
 
   const aiResult = await compareRepairEvidenceImages({
@@ -1120,11 +1123,11 @@ export async function inspectMonitoringCheckpoint(params: {
     confidence: aiResult.parsed?.confidence ?? null,
     observations: aiResult.parsed?.observations ?? [],
     limitations: aiResult.parsed?.limitations ?? [
-      "Follow-up checkpoint requires human confirmation.",
+      "Titik pemantauan lanjutan memerlukan konfirmasi manusia.",
     ],
     needsHumanReview: true,
     recommendedAction:
-      aiResult.parsed?.recommended_action ?? "Review checkpoint photo.",
+      aiResult.parsed?.recommended_action ?? "Tinjau foto titik pemantauan.",
     verificationOutcome: outcome,
     rawResponse: aiResult.rawResponse,
     errorCode: aiResult.errorCode,
@@ -1166,7 +1169,7 @@ export async function inspectMonitoringCheckpoint(params: {
       toStatus: "RECURRENCE",
       changedByType: params.uploadedByType,
       changedById: params.actorId ?? null,
-      reason: `Damage recurrence detected during ${checkpoint.checkpointDay}-day monitoring inspection.`,
+      reason: `Kerusakan berulang terdeteksi saat pemeriksaan pemantauan hari ke-${checkpoint.checkpointDay}.`,
     });
   } else if (
     checkpoint.checkpointDay === 90 &&
@@ -1180,7 +1183,7 @@ export async function inspectMonitoringCheckpoint(params: {
       toStatus: "VERIFIED_RESOLVED",
       changedByType: params.uploadedByType,
       changedById: params.actorId ?? null,
-      reason: "90-day public repair monitoring checkpoint verified good condition.",
+      reason: "Titik pemantauan perbaikan publik hari ke-90 terverifikasi dalam kondisi baik.",
     });
   }
 
@@ -1202,9 +1205,9 @@ export async function adminModerateIncident(params: {
 }): Promise<IncidentRecord> {
   const repo = getRepository();
   const existing = await repo.getIncidentById(params.incidentId);
-  if (!existing) throw new Error("Incident not found.");
+  if (!existing) throw new Error("Insiden tidak ditemukan.");
   if (!params.reason || params.reason.trim().length < 4) {
-    throw new Error("A moderation reason is required for auditability.");
+    throw new Error("Alasan moderasi wajib diisi untuk kebutuhan audit.");
   }
 
   if (params.status && params.status !== existing.status) {
@@ -1264,7 +1267,7 @@ export async function adminResolveDuplicate(params: {
 }) {
   const repo = getRepository();
   const suggestion = await repo.getDuplicateSuggestionById(params.suggestionId);
-  if (!suggestion) throw new Error("Duplicate suggestion not found.");
+  if (!suggestion) throw new Error("Saran duplikat tidak ditemukan.");
 
   const resolved = await repo.resolveDuplicateSuggestion({
     suggestionId: suggestion.id,
@@ -1285,7 +1288,7 @@ export async function adminResolveDuplicate(params: {
         toStatus: "DUPLICATE",
         changedByType: "ADMIN",
         changedById: params.adminId,
-        reason: `Merged as duplicate of existing nearby incident.`,
+        reason: `Digabungkan sebagai duplikat dari insiden terdekat yang sudah ada.`,
         metadata: { candidateIncidentId: suggestion.candidateIncidentId },
       });
     }
@@ -1311,7 +1314,7 @@ export async function adminRecordAuthorityResponse(params: {
 }) {
   const repo = getRepository();
   const sub = await repo.getOfficialSubmissionById(params.submissionId);
-  if (!sub) throw new Error("Official submission not found.");
+  if (!sub) throw new Error("Pengiriman resmi tidak ditemukan.");
 
   const updated = await repo.updateOfficialSubmission(sub.id, {
     submissionStatus: "AUTHORITY_RESPONDED",
@@ -1334,7 +1337,7 @@ export async function adminRecordAuthorityResponse(params: {
       toStatus: params.nextIncidentStatus,
       changedByType: "ADMIN",
       changedById: params.adminId,
-      reason: `Authority response recorded: ${params.authorityResponseNote.trim()}`,
+      reason: `Respons instansi tercatat: ${params.authorityResponseNote.trim()}`,
     });
   }
 

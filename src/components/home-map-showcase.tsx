@@ -57,9 +57,9 @@ export function HomeMapShowcase({
     {
       key: "ALL",
       step: "ALL",
-      label: "All OpenStreetMap Spots",
-      desc: "Complete public street hazard layer",
-      outcomeNote: "Viewing every documented road defect across all stages.",
+      label: "Semua Titik OpenStreetMap",
+      desc: "Lapisan bahaya jalan publik lengkap",
+      outcomeNote: "Menampilkan setiap kerusakan jalan terdokumentasi di semua tahap.",
       dotColor: "bg-white/10",
       ringClass: "border-white/20",
       icon: MapPin,
@@ -67,10 +67,10 @@ export function HomeMapShowcase({
     {
       key: "PROBLEM",
       step: "01",
-      label: "Problem Reported",
-      desc: "Potholes, cracks & collapses pinned by citizens",
+      label: "Masalah Dilaporkan",
+      desc: "Lubang, retak & jalan ambles ditandai warga",
       outcomeNote:
-        "Red pins mark active hazards awaiting SP4N-LAPOR! escalation or authority action.",
+        "Pin merah menandai bahaya aktif yang menunggu eskalasi SP4N-LAPOR! atau tindakan instansi.",
       dotColor: "bg-[#dc2626]",
       ringClass: "border-red-400/25",
       icon: AlertTriangle,
@@ -78,10 +78,10 @@ export function HomeMapShowcase({
     {
       key: "PROCESSING",
       step: "02",
-      label: "Escalated & In Process",
-      desc: "Submitted to SP4N-LAPOR! & under repair review",
+      label: "Dieskalasi & Diproses",
+      desc: "Dikirim ke SP4N-LAPOR! & dalam tinjauan perbaikan",
       outcomeNote:
-        "Indigo pins track incidents with official complaint dossiers, ticket IDs, or active work.",
+        "Pin indigo melacak insiden dengan dossier keluhan resmi, ID tiket, atau pekerjaan aktif.",
       dotColor: "bg-[#4f46e5]",
       ringClass: "border-indigo-300/25",
       icon: Clock,
@@ -89,10 +89,10 @@ export function HomeMapShowcase({
     {
       key: "REPAIRED",
       step: "03",
-      label: "Repaired & Audited",
-      desc: "Before/after verified + 30/60/90d checks",
+      label: "Diperbaiki & Diaudit",
+      desc: "Sebelum/sesudah terverifikasi + cek 30/60/90 hari",
       outcomeNote:
-        "Green pins mark repairs verified via before-and-after photos and 30/60/90-day durability checks.",
+        "Pin hijau menandai perbaikan yang terverifikasi melalui foto sebelum-sesudah dan pemeriksaan ketahanan 30/60/90 hari.",
       dotColor: "bg-[#16a34a]",
       ringClass: "border-emerald-300/25",
       icon: CheckCircle2,
@@ -109,18 +109,19 @@ export function HomeMapShowcase({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-[#ff8a8d]">
-            OPENSTREETMAP PROBLEM &amp; TRANSITION TRACKER
+            PELACAK MASALAH &amp; TRANSISI OPENSTREETMAP
           </p>
           <h2
             id="home-map-heading"
             className="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight text-white"
           >
-            Watch problem spots turn into verified repairs
+            Saksikan titik masalah berubah menjadi perbaikan terverifikasi
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">
-            Every reported road defect appears immediately on OpenStreetMap—then
-            transitions visibly through official escalation, active work, and
-            independent 30/60/90-day repair verification.
+            Setiap kerusakan jalan yang dilaporkan langsung muncul di
+            OpenStreetMap—lalu bertransisi secara terlihat melalui eskalasi
+            resmi, pekerjaan aktif, dan verifikasi perbaikan independen 30/60/90
+            hari.
           </p>
         </div>
 
@@ -128,7 +129,7 @@ export function HomeMapShowcase({
           href="/map"
           className="inline-flex items-center gap-2 rounded-full border border-white/20 glass px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 shrink-0"
         >
-          Open Fullscreen Map Explorer
+Buka Penjelajah Peta Layar Penuh
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -153,7 +154,7 @@ export function HomeMapShowcase({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider opacity-85">
                   <span className={`h-2.5 w-2.5 rounded-full ${st.dotColor}`} />
-                  {st.step === "ALL" ? "FULL MAP" : `STAGE ${st.step}`}
+                  {st.step === "ALL" ? "PETA PENUH" : `TAHAP ${st.step}`}
                 </span>
                 <Icon className="h-4 w-4 opacity-70" aria-hidden="true" />
               </div>
@@ -183,7 +184,7 @@ export function HomeMapShowcase({
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400 shrink-0">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-          Powered directly by OpenStreetMap
+          Didukung langsung oleh OpenStreetMap
         </span>
       </div>
 
@@ -204,13 +205,13 @@ export function HomeMapShowcase({
           <Card className="p-8 text-center">
             <p className="text-sm font-semibold text-white">
               {incidents.length === 0
-                ? "No road hazards pinned yet — upload a photo in the hero above to mark the first spot."
-                : "No incidents currently in this lifecycle stage."}
+                ? "Belum ada bahaya jalan yang ditandai — unggah foto di bagian atas untuk menandai titik pertama."
+                : "Tidak ada insiden saat ini pada tahap siklus hidup ini."}
             </p>
             <p className="mt-1 text-xs text-slate-300">
-              Every new report starts at Stage 01 (Red), moves to Stage 02
-              (Indigo) upon SP4N-LAPOR! escalation, and reaches Stage 03 (Green)
-              only after before/after photo audit.
+              Setiap laporan baru dimulai pada Tahap 01 (Merah), berlanjut ke
+              Tahap 02 (Indigo) setelah eskalasi SP4N-LAPOR!, dan mencapai Tahap
+              03 (Hijau) hanya setelah audit foto sebelum/sesudah.
             </p>
           </Card>
         ) : (
@@ -267,7 +268,7 @@ export function HomeMapShowcase({
                       href={`/incidents/${inc.incidentNumber}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#ff8a8d] hover:underline"
                     >
-                      Inspect
+Periksa
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>

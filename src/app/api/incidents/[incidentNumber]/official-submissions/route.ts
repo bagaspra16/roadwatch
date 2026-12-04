@@ -22,7 +22,7 @@ export async function POST(
     );
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: `Rate limit reached. Retry in ${rate.retryAfterSeconds}s.` },
+        { error: `Batas laju tercapai. Coba lagi dalam ${rate.retryAfterSeconds} detik.` },
         { status: 429 }
       );
     }
@@ -31,7 +31,7 @@ export async function POST(
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid official submission payload." },
+        { error: "Payload pengiriman resmi tidak valid." },
         { status: 400 }
       );
     }

@@ -1,11 +1,11 @@
-# MASTER IMPLEMENTATION PROMPT — ROADWATCH
+# MASTER IMPLEMENTATION PROMPT — MataJalan
 ## Road Intelligence & Public Accountability Platform
 
 ### 1. ROLE AND IMPLEMENTATION DIRECTIVE
 
 Act as a senior full-stack software architect, product engineer, AI integration engineer, database architect, and UI/UX designer.
 
-Your responsibility is to design, implement, and deliver a functional, production-conscious web application called **ROADWATCH**.
+Your responsibility is to design, implement, and deliver a functional, production-conscious web application called **MataJalan**.
 
 Do not treat this as a simple landing-page project, visual prototype, or CRUD dashboard. Build a coherent end-to-end platform that transforms citizen-submitted road damage reports into structured public incident records, traceable government submissions, and independently monitored repair outcomes.
 
@@ -20,13 +20,13 @@ You must think and execute like an experienced engineering team:
 - Avoid overengineering, excessive abstractions, and premature microservices.
 - Make reasonable implementation decisions without repeatedly requesting approval for ordinary engineering details.
 
-**Primary implementation objective:** Deliver a working ROADWATCH application in which a citizen can report road damage without creating an account, view the incident publicly, prepare an official complaint, monitor its progress, and evaluate whether the reported road has actually been repaired.
+**Primary implementation objective:** Deliver a working MataJalan application in which a citizen can report road damage without creating an account, view the incident publicly, prepare an official complaint, monitor its progress, and evaluate whether the reported road has actually been repaired.
 
 ---
 
 # 2. PRODUCT IDENTITY AND CORE PURPOSE
 
-**Product Name:** ROADWATCH
+**Product Name:** MataJalan
 
 **Product Positioning:** Road Intelligence & Public Accountability Platform.
 
@@ -34,7 +34,7 @@ You must think and execute like an experienced engineering team:
 
 Transform fragmented public reports of road damage into structured, geographically identifiable, publicly accessible, and independently verifiable infrastructure incident records.
 
-ROADWATCH must support three fundamental objectives:
+MataJalan must support three fundamental objectives:
 
 ### Objective A — Discover & Inform
 Enable citizens to report road damage, identify its location, and make the information publicly accessible through a centralized road-hazard map.
@@ -47,7 +47,7 @@ Monitor repair progress and compare road conditions before and after claimed rep
 
 **Core product principle:**
 
-The success of ROADWATCH is not measured merely by the number of reports submitted. It is measured by whether road hazards become traceable, whether official follow-up can be monitored, and whether claimed repairs can be independently verified.
+The success of MataJalan is not measured merely by the number of reports submitted. It is measured by whether road hazards become traceable, whether official follow-up can be monitored, and whether claimed repairs can be independently verified.
 
 ---
 
@@ -254,7 +254,7 @@ Keep the architecture sufficiently simple to support rapid development and futur
 
 ## MODULE A — PUBLIC LANDING PAGE
 
-Create a professional landing page that immediately communicates the purpose of ROADWATCH.
+Create a professional landing page that immediately communicates the purpose of MataJalan.
 
 The landing page must include:
 
@@ -266,7 +266,7 @@ The landing page must include:
 - Public incident statistics.
 - Recent reported incidents.
 - Explanation of repair monitoring.
-- Clear statement that ROADWATCH complements official government reporting channels.
+- Clear statement that MataJalan complements official government reporting channels.
 
 Avoid excessive marketing copy.
 
@@ -478,7 +478,7 @@ Build a functional interactive map using MapLibre GL JS.
 
 Use OpenStreetMap-based geographic data through an appropriate tile provider.
 
-The map must display published ROADWATCH incidents.
+The map must display published MataJalan incidents.
 
 ### Map functionality
 
@@ -502,11 +502,11 @@ Generate Google Maps location links for each incident.
 
 Allow users to open the geographic location in Google Maps for navigation.
 
-Do not claim that ROADWATCH can automatically publish pothole reports into Google Maps.
+Do not claim that MataJalan can automatically publish pothole reports into Google Maps.
 
 Do not use Google Roads API as a repair-status monitoring system.
 
-ROADWATCH's own incident registry and public map must remain the primary source of truth.
+MataJalan's own incident registry and public map must remain the primary source of truth.
 
 ## MODULE F — COMMUNITY VALIDATION
 
@@ -559,11 +559,11 @@ For the MVP, implement assisted manual submission:
 2. Provide the official SP4N-LAPOR! channel.
 3. Open the official platform.
 4. Allow the user to submit independently.
-5. Let the user return to ROADWATCH.
+5. Let the user return to MataJalan.
 6. Record the submission date.
 7. Allow entry of an official ticket or reference number.
 8. Allow supporting submission evidence.
-9. Update the ROADWATCH incident record.
+9. Update the MataJalan incident record.
 
 Clearly distinguish between:
 
@@ -598,7 +598,7 @@ Do not silently overwrite important historical information.
 
 ## MODULE I — REPAIR VERIFICATION AND AI AUDIT
 
-This module is essential to ROADWATCH's differentiation.
+This module is essential to MataJalan's differentiation.
 
 Allow a reporter, community member, or authorized administrator to upload new photographs showing the road's current condition.
 
@@ -895,7 +895,7 @@ Prioritize a fast and accessible reporting journey over visual complexity.
 
 # 11. PRIVACY, SECURITY, AND DATA GOVERNANCE
 
-ROADWATCH is a public-facing civic reporting platform. Treat security and privacy as core architecture requirements.
+MataJalan is a public-facing civic reporting platform. Treat security and privacy as core architecture requirements.
 
 Implement:
 
@@ -1089,7 +1089,7 @@ Do not attempt to build every feature simultaneously without first establishing 
 - Deploy the application.
 - Document environment configuration and setup.
 
-**Deliverable:** A functional, deployed, and documented ROADWATCH MVP.
+**Deliverable:** A functional, deployed, and documented MataJalan MVP.
 
 ---
 
@@ -1182,7 +1182,7 @@ Prioritize the three core objectives:
 
 At the end of implementation, provide:
 
-1. A working ROADWATCH application.
+1. A working MataJalan application.
 2. A clear explanation of the implemented architecture.
 3. Database schema and migration files.
 4. Functional anonymous reporting.
@@ -1213,7 +1213,7 @@ Do not claim a feature works unless it has actually been implemented and tested.
 
 # FINAL PRODUCT STANDARD
 
-ROADWATCH must function as a credible civic infrastructure intelligence and accountability platform.
+MataJalan must function as a credible civic infrastructure intelligence and accountability platform.
 
 Its defining value is not simply that citizens can upload photographs or that an AI model can recognize potholes.
 

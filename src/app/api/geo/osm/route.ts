@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const lng = Number(lngParam);
     if (!isValidCoordinates(lat, lng)) {
       return NextResponse.json(
-        { error: "Valid lat and lng query parameters are required." },
+        { error: "Parameter kueri lat dan lng yang valid diperlukan." },
         { status: 400 }
       );
     }
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { error: "Provide either q=<search> or lat=<lat>&lng=<lng>." },
+    { error: "Sediakan q=<pencarian> atau lat=<lat>&lng=<lng>." },
     { status: 400 }
   );
 }

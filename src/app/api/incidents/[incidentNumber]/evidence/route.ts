@@ -19,7 +19,7 @@ export async function POST(
     const rate = checkRateLimit("upload_evidence", clientId, 15, 15 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: `Rate limit exceeded. Wait ${rate.retryAfterSeconds}s.` },
+        { error: `Batas laju terlampaui. Tunggu ${rate.retryAfterSeconds} detik.` },
         { status: 429 }
       );
     }
@@ -27,7 +27,7 @@ export async function POST(
     const repo = getRepository();
     const incident = await repo.getIncidentByNumber(incidentNumber);
     if (!incident) {
-      return NextResponse.json({ error: "Incident not found." }, { status: 404 });
+      return NextResponse.json({ error: "Insiden tidak ditemukan." }, { status: 404 });
     }
 
     const admin = await getAuthenticatedAdmin();
@@ -47,7 +47,7 @@ export async function POST(
     const file = formData.get("image");
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { error: "Image file is required." },
+        { error: "Berkas gambar diperlukan." },
         { status: 400 }
       );
     }

@@ -21,7 +21,7 @@ export async function getAuthenticatedAdmin(): Promise<AdminPrincipal | null> {
   if (verifyLocalAdminSession(token)) {
     return {
       userId: "00000000-0000-0000-0000-000000000001",
-      email: "admin@roadwatch.local",
+      email: "admin@matajalan.local",
       role: "ADMIN",
       authProvider: "local_passcode",
     };

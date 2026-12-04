@@ -5,11 +5,11 @@ export function SiteFooter() {
     <footer className="relative mt-20 border-t border-white/10 bg-white/[0.025] text-slate-300 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid gap-8 md:grid-cols-3">
         <div>
-          <p className="eyebrow">Roadwatch Civic Platform</p>
+          <p className="eyebrow">Platform Sipil MataJalan</p>
           <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-            ROADWATCH is an independent public accountability and road hazard
-            registry. It complements—and does not replace—official government
-            channels such as{" "}
+            MataJalan adalah registri akuntabilitas publik dan bahaya jalan yang
+            independen. Platform ini melengkapi—dan tidak menggantikan—saluran
+            resmi pemerintah seperti{" "}
             <a
               href="https://www.lapor.go.id/"
               target="_blank"
@@ -23,24 +23,25 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="eyebrow">Privacy & anonymous reporting</p>
+          <p className="eyebrow">Privasi & pelaporan anonim</p>
           <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-            Citizens never create accounts or submit personal identity data to
-            report hazards. Submitted photographs and GPS coordinates are
-            published solely to document road defects. Please avoid capturing
-            faces, vehicle license plates, or private residential interiors.
+            Warga tidak perlu membuat akun atau menyerahkan data identitas
+            pribadi untuk melaporkan bahaya. Foto dan koordinat GPS yang
+            dikirim hanya dipublikasikan untuk mendokumentasikan kerusakan
+            jalan. Mohon hindari mengambil wajah, pelat nomor kendaraan, atau
+            bagian dalam rumah pribadi.
           </p>
         </div>
 
         <div>
-          <p className="eyebrow">Navigation</p>
+          <p className="eyebrow">Navigasi</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
               <Link
                 href="/report"
                 className="text-slate-300 transition-colors hover:text-white underline-offset-4 hover:underline"
               >
-                Report Road Damage (No Login)
+                Laporkan Kerusakan Jalan (Tanpa Login)
               </Link>
             </li>
             <li>
@@ -48,7 +49,7 @@ export function SiteFooter() {
                 href="/map"
                 className="text-slate-300 transition-colors hover:text-white underline-offset-4 hover:underline"
               >
-                Explore Public Hazard Map
+                Jelajahi Peta Bahaya Publik
               </Link>
             </li>
             <li>
@@ -56,7 +57,7 @@ export function SiteFooter() {
                 href="/track"
                 className="text-slate-300 transition-colors hover:text-white underline-offset-4 hover:underline"
               >
-                Track Report with Access Code
+                Lacak Laporan dengan Kode Akses
               </Link>
             </li>
             <li>
@@ -64,16 +65,16 @@ export function SiteFooter() {
                 href="/admin"
                 className="text-slate-300 transition-colors hover:text-white underline-offset-4 hover:underline"
               >
-                Authorized Administrator Console
+                Konsol Administrator Berwenang
               </Link>
             </li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10 px-4 sm:px-6 py-5 text-center text-xs text-slate-400">
-        AI visual triage and 30/60/90-day condition monitoring are assistive
-        public records, not certified civil engineering inspections or statutory
-        warranties.
+        Triase visual AI dan pemantauan kondisi 30/60/90 hari adalah catatan
+        publik yang bersifat bantuan, bukan inspeksi teknik sipil tersertifikasi
+        atau jaminan menurut undang-undang.
       </div>
     </footer>
   );

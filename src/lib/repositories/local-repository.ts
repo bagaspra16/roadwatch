@@ -213,7 +213,7 @@ export class LocalRoadwatchRepository implements RoadwatchRepository {
     return withWriteLock(async () => {
       const state = await readState();
       const idx = state.incidents.findIndex((i) => i.id === incidentId);
-      if (idx === -1) throw new Error("Incident not found.");
+      if (idx === -1) throw new Error("Insiden tidak ditemukan.");
       const updated: IncidentRecord = {
         ...state.incidents[idx]!,
         ...patch,
@@ -768,7 +768,7 @@ export class LocalRoadwatchRepository implements RoadwatchRepository {
       const idx = state.officialSubmissions.findIndex(
         (s) => s.id === submissionId
       );
-      if (idx === -1) throw new Error("Official submission not found.");
+      if (idx === -1) throw new Error("Pengiriman resmi tidak ditemukan.");
       const updated: OfficialSubmissionRecord = {
         ...state.officialSubmissions[idx]!,
         ...patch,
@@ -900,7 +900,7 @@ export class LocalRoadwatchRepository implements RoadwatchRepository {
       const idx = state.repairMonitoring.findIndex(
         (m) => m.id === checkpointId
       );
-      if (idx === -1) throw new Error("Monitoring checkpoint not found.");
+      if (idx === -1) throw new Error("Titik pemantauan tidak ditemukan.");
       const updated: RepairMonitoringRecord = {
         ...state.repairMonitoring[idx]!,
         ...patch,

@@ -37,7 +37,7 @@ export function TrackPortal({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Invalid Incident ID or access code.");
+        throw new Error(data.error || "ID Insiden atau kode akses tidak valid.");
       }
       setBundle(data.bundle as IncidentDetailBundle);
       setAccessToken("");
@@ -45,7 +45,7 @@ export function TrackPortal({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to verify private access code."
+          : "Tidak dapat memverifikasi kode akses privat."
       );
     } finally {
       setLoading(false);
@@ -67,12 +67,11 @@ export function TrackPortal({
               aria-hidden="true"
             />
             <span className="truncate">
-              Private reporter access unlocked for{" "}
+              Akses pelapor privat terbuka untuk{" "}
               <strong className="font-mono">
                 {bundle.incident.incidentNumber}
               </strong>
-              {" · "}Evidence, SP4N-LAPOR! tickets &amp; repair verification
-              enabled
+              {" · "}Bukti, tiket SP4N-LAPOR! &amp; verifikasi perbaikan aktif
             </span>
           </div>
           <Button
@@ -83,7 +82,7 @@ export function TrackPortal({
             onClick={handleLock}
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Lock Access
+            Kunci Akses
           </Button>
         </Card>
 
@@ -98,20 +97,20 @@ export function TrackPortal({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#ff8a8d]">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            PASSWORDLESS REPORT RECOVERY
+            PEMULIHAN LAPORAN TANPA KATA SANDI
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] text-[#7dd3a7]">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            NO LOGIN
+            TANPA LOGIN
           </span>
         </div>
 
         <h1 className="display-font mt-2 text-2xl sm:text-3xl tracking-tight text-white">
-          Track &amp; Manage Your Report
+          Lacak &amp; Kelola Laporan Anda
         </h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-300">
-          Enter the Incident ID and Private Access Code issued when you
-          submitted your report.
+          Masukkan ID Insiden dan Kode Akses Privat yang diterbitkan saat Anda
+          mengirim laporan.
         </p>
 
         {error ? (
@@ -129,13 +128,13 @@ export function TrackPortal({
               htmlFor="track-incident-id"
               className="block text-xs font-medium text-white"
             >
-              Incident ID <span aria-hidden="true">*</span>
+              ID Insiden <span aria-hidden="true">*</span>
             </label>
             <span
               id="track-id-hint"
               className="block text-[11px] text-slate-400 mb-1"
             >
-              Format: RW-YYYY-XXXXXX (e.g., RW-2026-AB12CD)
+              Format: RW-YYYY-XXXXXX (mis. RW-2026-AB12CD)
             </span>
             <input
               id="track-incident-id"
@@ -158,13 +157,13 @@ export function TrackPortal({
               htmlFor="track-access-code"
               className="block text-xs font-medium text-white"
             >
-              Private Access Code <span aria-hidden="true">*</span>
+              Kode Akses Privat <span aria-hidden="true">*</span>
             </label>
             <span
               id="track-code-hint"
               className="block text-[11px] text-slate-400 mb-1"
             >
-              Format: RWK-XXXX-XXXX-XXXX-XXXX from your report receipt
+              Format: RWK-XXXX-XXXX-XXXX-XXXX dari bukti laporan Anda
             </span>
             <input
               id="track-access-code"
@@ -183,7 +182,7 @@ export function TrackPortal({
           </div>
 
           <Button type="submit" size="lg" disabled={loading} className="w-full">
-            {loading ? "Verifying Access Code..." : "Unlock Private Report View"}
+            {loading ? "Memverifikasi Kode Akses..." : "Buka Tampilan Laporan Privat"}
           </Button>
         </form>
       </Card>

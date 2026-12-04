@@ -7,9 +7,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/map", label: "Hazard Map" },
-  { href: "/report", label: "Report Damage" },
-  { href: "/track", label: "Track Report" },
+  { href: "/map", label: "Peta Bahaya" },
+  { href: "/report", label: "Laporkan Kerusakan" },
+  { href: "/track", label: "Lacak Laporan" },
   { href: "/admin", label: "Admin" },
 ];
 
@@ -55,16 +55,16 @@ export function SiteHeader({
             </span>
             <span className="flex flex-col leading-none">
               <span className="display-font text-[18px] tracking-tight">
-                Roadwatch
+                MataJalan
               </span>
               <span className="mt-0.5 font-mono text-[7px] font-semibold uppercase tracking-[0.34em] text-white/55">
-                Civic audit
+                Audit sipil
               </span>
             </span>
           </Link>
 
           <nav
-            aria-label="Primary"
+            aria-label="Utama"
             className="hidden md:flex items-center gap-1 pl-2"
           >
             {NAV_LINKS.map((item) => {
@@ -101,14 +101,14 @@ export function SiteHeader({
             )}
           >
             <MapPin className="h-3.5 w-3.5 text-[#ff8a8d]" aria-hidden="true" />
-            Report Road Damage
+            Laporkan Kerusakan Jalan
           </Link>
 
           <button
             type="button"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
-            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
             onClick={() => setMenuOpen((prev) => !prev)}
             className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-xl"
           >
@@ -124,7 +124,7 @@ export function SiteHeader({
       {menuOpen ? (
         <nav
           id="mobile-nav-drawer"
-          aria-label="Mobile"
+          aria-label="Seluler"
           className={cn(
             "glass-strong md:hidden pointer-events-auto rounded-3xl p-3 text-white shadow-xl",
             isCompact
@@ -144,7 +144,7 @@ export function SiteHeader({
                     : "text-slate-200 hover:bg-white/10"
                 )}
               >
-                Home Story
+                Beranda
               </Link>
             </li>
             {NAV_LINKS.map((item) => {

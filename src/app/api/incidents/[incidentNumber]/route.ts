@@ -12,7 +12,7 @@ export async function GET(
     const incident = await repo.getIncidentByNumber(incidentNumber);
     if (!incident) {
       return NextResponse.json(
-        { error: "Incident not found." },
+        { error: "Insiden tidak ditemukan." },
         { status: 404 }
       );
     }
@@ -21,7 +21,7 @@ export async function GET(
       const admin = await getAuthenticatedAdmin();
       if (!admin) {
         return NextResponse.json(
-          { error: "Incident not found." },
+          { error: "Insiden tidak ditemukan." },
           { status: 404 }
         );
       }
@@ -36,7 +36,7 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Failed loading incident.",
+          err instanceof Error ? err.message : "Gagal memuat insiden.",
       },
       { status: 500 }
     );

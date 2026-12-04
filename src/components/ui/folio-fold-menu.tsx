@@ -265,7 +265,7 @@ export default function FolioFoldMenu({
           ref={menu}
           id={id}
           className="ffm-menu"
-          aria-label="Main"
+          aria-label="Utama"
           aria-hidden={!open}
         >
           <ul className="ffm-links">
@@ -335,7 +335,7 @@ export default function FolioFoldMenu({
           >
             <span className="ffm-btnlabel">
               <span>Menu</span>
-              <span aria-hidden="true">Close</span>
+              <span aria-hidden="true">Tutup</span>
             </span>
             <span className="ffm-burger" aria-hidden="true">
               <i />

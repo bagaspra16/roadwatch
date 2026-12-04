@@ -29,8 +29,16 @@ import {
   VerificationOutcomeBadge,
 } from "@/components/ui/status-badges";
 import {
+  ACTOR_TYPE_LABELS,
+  AI_PROCESSING_STATUS_LABELS,
+  CHECKPOINT_STATUS_LABELS,
   DAMAGE_CATEGORY_LABELS,
+  DUPLICATE_RESOLUTION_LABELS,
+  EVIDENCE_QUALITY_LABELS,
+  EVIDENCE_STAGE_LABELS,
   getNextRecommendedAction,
+  HUMAN_REVIEW_DECISION_LABELS,
+  OFFICIAL_SUBMISSION_STATUS_LABELS,
   STATUS_LABELS,
 } from "@/lib/domain/lifecycle";
 import type {
@@ -44,11 +52,11 @@ import {
 import { cn, formatCoords, formatDateTime, formatShortDate } from "@/lib/utils";
 
 const CONFIRMATION_LABELS: Record<ConfirmationType, string> = {
-  STILL_DAMAGED: "Confirm Still Damaged",
-  WORSENING: "Report Worsening",
-  APPEARS_REPAIRED: "Appears Repaired",
-  FLAG_INACCURATE: "Flag Inaccurate",
-  FLAG_DUPLICATE: "Flag Duplicate",
+  STILL_DAMAGED: "Konfirmasi Masih Rusak",
+  WORSENING: "Laporkan Memburuk",
+  APPEARS_REPAIRED: "Tampak Diperbaiki",
+  FLAG_INACCURATE: "Tandai Tidak Akurat",
+  FLAG_DUPLICATE: "Tandai Duplikat",
 };
 
 type WorkspaceTab = "overview" | "escalation" | "repair" | "audit";
@@ -140,18 +148,18 @@ export function IncidentWorkspace({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed submitting confirmation.");
+      if (!res.ok) throw new Error(data.error || "Gagal mengirim konfirmasi.");
       setConfirmNote("");
       setConfirmPhoto(null);
       setNotice({
         type: "success",
-        text: "Community validation recorded with timestamp.",
+        text: "Validasi komunitas tercatat dengan stempel waktu.",
       });
       await refreshBundle();
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed recording update.",
+        text: err instanceof Error ? err.message : "Gagal mencatat pembaruan.",
       });
     } finally {
       setConfirming(false);
@@ -176,18 +184,18 @@ export function IncidentWorkspace({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed uploading photo.");
+      if (!res.ok) throw new Error(data.error || "Gagal mengunggah foto.");
       setExtraPhoto(null);
       setExtraCaption("");
       setNotice({
         type: "success",
-        text: "Additional photographic evidence added to the incident record.",
+        text: "Bukti foto tambahan ditambahkan ke catatan insiden.",
       });
       await refreshBundle();
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Upload failed.",
+        text: err instanceof Error ? err.message : "Unggahan gagal.",
       });
     } finally {
       setUploadingExtra(false);
@@ -207,16 +215,16 @@ export function IncidentWorkspace({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed preparing package.");
+      if (!res.ok) throw new Error(data.error || "Gagal menyiapkan paket.");
       setNotice({
         type: "success",
-        text: "Structured SP4N-LAPOR! complaint package prepared.",
+        text: "Paket keluhan SP4N-LAPOR! terstruktur telah disiapkan.",
       });
       await refreshBundle();
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed preparing package.",
+        text: err instanceof Error ? err.message : "Gagal menyiapkan paket.",
       });
     } finally {
       setPreparingComplaint(false);
@@ -242,18 +250,18 @@ export function IncidentWorkspace({
         body: fd,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed updating reference.");
+      if (!res.ok) throw new Error(data.error || "Gagal memperbarui referensi.");
       setTicketNumber("");
       setProofFile(null);
       setNotice({
         type: "success",
-        text: "Official SP4N-LAPOR! submission reference recorded.",
+        text: "Referensi pengiriman SP4N-LAPOR! resmi tercatat.",
       });
       await refreshBundle();
     } catch (err) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed saving reference.",
+        text: err instanceof Error ? err.message : "Gagal menyimpan referensi.",
       });
     } finally {
       setSavingTicket(false);
@@ -265,7 +273,7 @@ export function IncidentWorkspace({
     if (!repairPhoto) {
       setNotice({
         type: "error",
-        text: "Select a current road photograph to compare against baseline evidence.",
+        text: "Pilih foto jalan terkini untuk dibandingkan dengan bukti dasar.",
       });
       return;
     }
@@ -284,12 +292,12 @@ export function IncidentWorkspace({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Repair verification failed.");
+      if (!res.ok) throw new Error(data.error || "Verifikasi perbaikan gagal.");
       setRepairPhoto(null);
       setRepairNotes("");
       setNotice({
         type: "success",
-        text: "Repair comparison submitted. AI preliminary assessment recorded; awaiting human audit.",
+        text: "Perbandingan perbaikan dikirim. Penilaian awal AI tercatat; menunggu audit manusia.",
       });
       await refreshBundle();
     } catch (err) {
@@ -298,7 +306,7 @@ export function IncidentWorkspace({
         text:
           err instanceof Error
             ? err.message
-            : "Failed submitting repair verification.",
+            : "Gagal mengirim verifikasi perbaikan.",
       });
     } finally {
       setVerifyingRepair(false);
@@ -314,7 +322,7 @@ export function IncidentWorkspace({
     if (!file) {
       setNotice({
         type: "error",
-        text: "Attach a current road photograph to inspect this checkpoint.",
+        text: "Lampirkan foto jalan terkini untuk memeriksa titik pemantauan ini.",
       });
       return;
     }
@@ -331,11 +339,11 @@ export function IncidentWorkspace({
         body: fd,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkpoint update failed.");
+      if (!res.ok) throw new Error(data.error || "Pembaruan titik pemantauan gagal.");
       setCheckpointFiles((prev) => ({ ...prev, [checkpointId]: null }));
       setNotice({
         type: "success",
-        text: "Monitoring checkpoint evidence recorded.",
+        text: "Bukti titik pemantauan tercatat.",
       });
       await refreshBundle();
     } catch (err) {
@@ -344,7 +352,7 @@ export function IncidentWorkspace({
         text:
           err instanceof Error
             ? err.message
-            : "Failed submitting checkpoint inspection.",
+            : "Gagal mengirim pemeriksaan titik pemantauan.",
       });
     } finally {
       setSubmittingCheckpointId(null);
@@ -367,25 +375,25 @@ export function IncidentWorkspace({
   }> = [
     {
       key: "overview",
-      label: "Evidence & Validation",
+      label: "Bukti & Validasi",
       badge: bundle.media.length,
       icon: ImageIcon,
     },
     {
       key: "escalation",
-      label: "SP4N-LAPOR! Escalation",
+      label: "Eskalasi SP4N-LAPOR!",
       badge: bundle.officialSubmissions.length || undefined,
       icon: FileText,
     },
     {
       key: "repair",
-      label: "Repair & 30/60/90d",
+      label: "Perbaikan & 30/60/90h",
       badge: bundle.repairVerifications.length || undefined,
       icon: Camera,
     },
     {
       key: "audit",
-      label: "Audit & Duplicates",
+      label: "Audit & Duplikat",
       badge: bundle.statusHistory.length,
       icon: History,
     },
@@ -409,7 +417,7 @@ export function IncidentWorkspace({
             onClick={() => setNotice(null)}
             className="font-mono text-[10px] uppercase tracking-wider opacity-75 hover:opacity-100 cursor-pointer"
           >
-            Dismiss
+            Tutup
           </button>
         </div>
       ) : null}
@@ -436,10 +444,10 @@ export function IncidentWorkspace({
               <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white truncate">
                 {incident.locationDescription ||
                   incident.roadName ||
-                  `${DAMAGE_CATEGORY_LABELS[incident.damageType]} Incident`}
+                  `Insiden ${DAMAGE_CATEGORY_LABELS[incident.damageType]}`}
               </h1>
               <span className="text-[11px] text-slate-400">
-                Reported {formatDateTime(incident.createdAt)}
+                Dilaporkan {formatDateTime(incident.createdAt)}
               </span>
             </div>
           </div>
@@ -447,7 +455,7 @@ export function IncidentWorkspace({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] text-slate-200 max-w-sm truncate">
               <span className="font-mono text-[10px] uppercase text-[#7dd3a7]">
-                Next:
+                Berikutnya:
               </span>
               <span className="truncate">
                 {getNextRecommendedAction(incident.status)}
@@ -478,7 +486,7 @@ export function IncidentWorkspace({
       {/* Workspace Navigation Tabs */}
       <div
         role="tablist"
-        aria-label="Incident workspace sections"
+        aria-label="Bagian ruang kerja insiden"
         className="shrink-0 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/12 bg-white/[0.03] p-1"
       >
         {tabs.map((tab) => {
@@ -530,10 +538,10 @@ export function IncidentWorkspace({
             <Card className="lg:col-span-7 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
               <div className="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
                 <h2 className="text-sm font-semibold text-white">
-                  Photographic Evidence ({bundle.media.length})
+                  Bukti Foto ({bundle.media.length})
                 </h2>
                 <span className="font-mono text-[10px] text-slate-400">
-                  IMMUTABLE EVIDENCE LOG
+                  LOG BUKTI TAK BERUBAH
                 </span>
               </div>
 
@@ -547,12 +555,19 @@ export function IncidentWorkspace({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={`/api/media/${m.id}`}
-                        alt={m.caption || `Evidence stage ${m.evidenceStage}`}
+                        alt={
+                          m.caption ||
+                          EVIDENCE_STAGE_LABELS[m.evidenceStage] ||
+                          m.evidenceStage
+                        }
                         className="aspect-[16/10] w-full object-cover"
                       />
                       <figcaption className="p-2.5 text-xs text-slate-300 space-y-0.5">
                         <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
-                          <span>{m.evidenceStage}</span>
+                          <span>
+                            {EVIDENCE_STAGE_LABELS[m.evidenceStage] ??
+                              m.evidenceStage}
+                          </span>
                           <span>{formatShortDate(m.uploadedAt)}</span>
                         </div>
                         {m.caption ? (
@@ -573,7 +588,7 @@ export function IncidentWorkspace({
                 <input
                   id="extra-photo"
                   type="file"
-                  aria-label="Additional evidence photo"
+                  aria-label="Foto bukti tambahan"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => setExtraPhoto(e.target.files?.[0] ?? null)}
                   className="max-w-[200px] text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-white"
@@ -581,10 +596,10 @@ export function IncidentWorkspace({
                 <input
                   id="extra-caption"
                   type="text"
-                  aria-label="Evidence caption"
+                  aria-label="Keterangan bukti"
                   value={extraCaption}
                   onChange={(e) => setExtraCaption(e.target.value)}
-                  placeholder="Optional caption..."
+                  placeholder="Keterangan opsional..."
                   className="rw-input min-h-[36px] flex-1 px-3 text-xs"
                 />
                 <Button
@@ -595,7 +610,7 @@ export function IncidentWorkspace({
                   disabled={!extraPhoto || uploadingExtra}
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  {uploadingExtra ? "Uploading..." : "Add Photo"}
+                  {uploadingExtra ? "Mengunggah..." : "Tambah Foto"}
                 </Button>
               </form>
             </Card>
@@ -605,7 +620,7 @@ export function IncidentWorkspace({
               <Card className="rw-scroll-panel flex-1 rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                    AI VISION ASSESSMENT
+                    PENILAIAN VISI AI
                   </p>
                   {latestInitialAi ? (
                     <span className="font-mono text-[10px] text-slate-400">
@@ -618,12 +633,16 @@ export function IncidentWorkspace({
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-white">
                         {latestInitialAi.processingStatus === "COMPLETED"
-                          ? `Assessed (${latestInitialAi.evidenceQuality ?? "FAIR"} evidence)`
-                          : "Pending Manual Review"}
+                          ? `Dinilai (bukti ${
+                              EVIDENCE_QUALITY_LABELS[
+                                latestInitialAi.evidenceQuality ?? "FAIR"
+                              ] ?? "Cukup"
+                            })`
+                          : `Menunggu Tinjauan Manual (${AI_PROCESSING_STATUS_LABELS[latestInitialAi.processingStatus] ?? latestInitialAi.processingStatus})`}
                       </span>
                       {latestInitialAi.confidence !== null ? (
                         <span className="font-mono text-[11px] text-[#7dd3a7]">
-                          {Math.round(latestInitialAi.confidence * 100)}% conf.
+                          {Math.round(latestInitialAi.confidence * 100)}% keyakinan
                         </span>
                       ) : null}
                     </div>
@@ -646,14 +665,14 @@ export function IncidentWorkspace({
 
                     {latestInitialAi.overrideReason ? (
                       <div className="rounded-lg border border-indigo-300/25 bg-indigo-400/10 p-2 text-[11px] text-indigo-50">
-                        <strong>Reviewer Override:</strong>{" "}
+                        <strong>Penimpaan Peninjau:</strong>{" "}
                         {latestInitialAi.overrideReason}
                       </div>
                     ) : null}
                   </div>
                 ) : (
                   <p className="mt-2 text-xs text-slate-300">
-                    No automated vision assessment recorded yet.
+                    Belum ada penilaian visi otomatis yang tercatat.
                   </p>
                 )}
               </Card>
@@ -661,14 +680,14 @@ export function IncidentWorkspace({
               <Card className="shrink-0 rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                    COMMUNITY VALIDATION (NO LOGIN)
+                    VALIDASI KOMUNITAS (TANPA LOGIN)
                   </p>
                 </div>
 
                 <div className="mt-2 grid grid-cols-4 gap-1.5 text-[11px]">
                   <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
                     <span className="block text-[10px] text-slate-400">
-                      Damaged
+                      Rusak
                     </span>
                     <strong className="font-mono text-white">
                       {bundle.confirmationCounts.STILL_DAMAGED}
@@ -676,7 +695,7 @@ export function IncidentWorkspace({
                   </div>
                   <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
                     <span className="block text-[10px] text-slate-400">
-                      Worse
+                      Memburuk
                     </span>
                     <strong className="font-mono text-white">
                       {bundle.confirmationCounts.WORSENING}
@@ -684,7 +703,7 @@ export function IncidentWorkspace({
                   </div>
                   <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
                     <span className="block text-[10px] text-slate-400">
-                      Repaired
+                      Diperbaiki
                     </span>
                     <strong className="font-mono text-white">
                       {bundle.confirmationCounts.APPEARS_REPAIRED}
@@ -692,7 +711,7 @@ export function IncidentWorkspace({
                   </div>
                   <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
                     <span className="block text-[10px] text-slate-400">
-                      Flags
+                      Tanda
                     </span>
                     <strong className="font-mono text-white">
                       {bundle.confirmationCounts.FLAG_INACCURATE +
@@ -705,7 +724,7 @@ export function IncidentWorkspace({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <select
                       id="confirm-type"
-                      aria-label="Community observation"
+                      aria-label="Observasi komunitas"
                       value={confirmType}
                       onChange={(e) =>
                         setConfirmType(e.target.value as ConfirmationType)
@@ -723,11 +742,11 @@ export function IncidentWorkspace({
                     <input
                       id="confirm-note"
                       type="text"
-                      aria-label="Field note"
+                      aria-label="Catatan lapangan"
                       maxLength={500}
                       value={confirmNote}
                       onChange={(e) => setConfirmNote(e.target.value)}
-                      placeholder="Optional field note..."
+                      placeholder="Catatan lapangan opsional..."
                       className="rw-input min-h-[36px] px-2.5 text-xs"
                     />
                   </div>
@@ -735,7 +754,7 @@ export function IncidentWorkspace({
                     <input
                       id="confirm-photo"
                       type="file"
-                      aria-label="Supporting confirmation photo"
+                      aria-label="Foto pendukung konfirmasi"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={(e) =>
                         setConfirmPhoto(e.target.files?.[0] ?? null)
@@ -749,7 +768,7 @@ export function IncidentWorkspace({
                       className="min-h-[36px] px-3.5 text-xs shrink-0"
                     >
                       <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      {confirming ? "Saving..." : "Confirm"}
+                      {confirming ? "Menyimpan..." : "Konfirmasi"}
                     </Button>
                   </div>
                 </form>
@@ -765,10 +784,10 @@ export function IncidentWorkspace({
               <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
-                    GOVERNMENT ESCALATION · SP4N-LAPOR!
+                    ESKALASI PEMERINTAH · SP4N-LAPOR!
                   </p>
                   <h2 className="text-sm sm:text-base font-semibold text-white">
-                    Official Complaint Dossier
+                    Dossier Keluhan Resmi
                   </h2>
                 </div>
                 <Button
@@ -780,10 +799,10 @@ export function IncidentWorkspace({
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   {preparingComplaint
-                    ? "Preparing..."
+                    ? "Menyiapkan..."
                     : latestSubmission
-                      ? "Regenerate Dossier"
-                      : "Prepare Complaint Package"}
+                      ? "Buat Ulang Dossier"
+                      : "Siapkan Paket Keluhan"}
                 </Button>
               </div>
 
@@ -791,18 +810,23 @@ export function IncidentWorkspace({
                 <div className="flex-1 min-h-0 flex flex-col gap-2.5 pt-3 overflow-hidden">
                   <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-mono text-[11px] uppercase text-slate-300">
-                      State: <strong>{latestSubmission.submissionStatus}</strong>
+                      Status:{" "}
+                      <strong>
+                        {OFFICIAL_SUBMISSION_STATUS_LABELS[
+                          latestSubmission.submissionStatus
+                        ] ?? latestSubmission.submissionStatus}
+                      </strong>
                     </span>
                     {latestSubmission.externalTicketNumber ? (
                       <span className="rounded-full bg-indigo-400/10 border border-indigo-300/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-100">
-                        Ticket: {latestSubmission.externalTicketNumber}
+                        Tiket: {latestSubmission.externalTicketNumber}
                       </span>
                     ) : null}
                   </div>
 
                   <div className="shrink-0 rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs space-y-0.5">
                     <p>
-                      <strong>Authority:</strong>{" "}
+                      <strong>Instansi:</strong>{" "}
                       {latestSubmission.recommendedAuthority}
                     </p>
                     <p className="text-slate-400 text-[11px]">
@@ -829,12 +853,12 @@ export function IncidentWorkspace({
                       {copiedComplaint ? (
                         <>
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          Copied
+                          Tersalin
                         </>
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          Copy Text
+                          Salin Teks
                         </>
                       )}
                     </Button>
@@ -856,7 +880,7 @@ export function IncidentWorkspace({
                       }}
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      Download
+                      Unduh
                     </Button>
                     <a
                       href="https://www.lapor.go.id/"
@@ -864,7 +888,7 @@ export function IncidentWorkspace({
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 text-xs font-semibold text-white hover:bg-[#b31220]"
                     >
-                      Open SP4N-LAPOR!
+                      Buka SP4N-LAPOR!
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
@@ -872,9 +896,9 @@ export function IncidentWorkspace({
               ) : (
                 <div className="flex-1 flex items-center justify-center text-center p-6">
                   <p className="max-w-md text-xs sm:text-sm text-slate-300">
-                    Click <strong>Prepare Complaint Package</strong> above to
-                    generate a structured SP4N-LAPOR! complaint dossier with GPS
-                    coordinates, severity assessment, and evidence URLs.
+                    Klik <strong>Siapkan Paket Keluhan</strong> di atas untuk
+                    membuat dossier keluhan SP4N-LAPOR! terstruktur dengan
+                    koordinat GPS, penilaian keparahan, dan URL bukti.
                   </p>
                 </div>
               )}
@@ -885,11 +909,11 @@ export function IncidentWorkspace({
               <div className="space-y-3">
                 <div>
                   <h3 className="text-sm sm:text-base font-semibold text-white">
-                    Record Official Submission Reference
+                    Catat Referensi Pengiriman Resmi
                   </h3>
                   <p className="mt-1 text-xs text-slate-300">
-                    Official escalation is marked complete once an official
-                    ticket ID or confirmation screenshot is logged.
+                    Eskalasi resmi ditandai selesai setelah ID tiket resmi atau
+                    tangkapan layar konfirmasi dicatat.
                   </p>
                 </div>
 
@@ -906,14 +930,14 @@ export function IncidentWorkspace({
                           htmlFor="ticket-ref"
                           className="block text-xs font-medium text-slate-200 mb-1"
                         >
-                          SP4N-LAPOR! Tracking / Ticket ID
+                          ID Pelacakan / Tiket SP4N-LAPOR!
                         </label>
                         <input
                           id="ticket-ref"
                           type="text"
                           value={ticketNumber}
                           onChange={(e) => setTicketNumber(e.target.value)}
-                          placeholder="e.g., #LAPOR-2026-88421"
+                          placeholder="mis. #LAPOR-2026-88421"
                           className="rw-input w-full px-3 text-xs font-mono"
                         />
                       </div>
@@ -922,7 +946,7 @@ export function IncidentWorkspace({
                           htmlFor="submitted-date"
                           className="block text-xs font-medium text-slate-200 mb-1"
                         >
-                          Submission Date
+                          Tanggal Pengiriman
                         </label>
                         <input
                           id="submitted-date"
@@ -937,7 +961,7 @@ export function IncidentWorkspace({
                           htmlFor="proof-screenshot"
                           className="block text-xs font-medium text-slate-200 mb-1"
                         >
-                          Screenshot Proof (optional if ticket provided)
+                          Bukti Tangkapan Layar (opsional jika tiket tersedia)
                         </label>
                         <input
                           id="proof-screenshot"
@@ -955,8 +979,8 @@ export function IncidentWorkspace({
                         className="w-full"
                       >
                         {savingTicket
-                          ? "Saving Reference..."
-                          : "Save Official Ticket & Evidence"}
+                          ? "Menyimpan Referensi..."
+                          : "Simpan Tiket & Bukti Resmi"}
                       </Button>
                     </form>
                   ) : (
@@ -966,31 +990,31 @@ export function IncidentWorkspace({
                           className="h-4 w-4 text-[#ff8a8d]"
                           aria-hidden="true"
                         />
-                        Reporter Access Code Required
+                        Kode Akses Pelapor Diperlukan
                       </div>
                       <p>
-                        Unlock your report on the Track portal using your
-                        Incident ID and Private Access Code to attach an
-                        official SP4N-LAPOR! ticket number.
+                        Buka laporan Anda di portal Lacak menggunakan ID Insiden
+                        dan Kode Akses Privat untuk melampirkan nomor tiket
+                        SP4N-LAPOR! resmi.
                       </p>
                       <Link
                         href={`/track?incident=${incident.incidentNumber}`}
                         className="inline-flex items-center gap-1 font-semibold text-[#ff8a8d] underline underline-offset-4"
                       >
-                        Unlock Report at /track
+                        Buka Laporan di /track
                       </Link>
                     </div>
                   )
                 ) : (
                   <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4 text-xs text-slate-400">
-                    Prepare the official complaint package first to unlock
-                    ticket reference logging.
+                    Siapkan paket keluhan resmi terlebih dahulu untuk membuka
+                    pencatatan referensi tiket.
                   </div>
                 )}
 
                 {latestSubmission?.authorityResponseNote ? (
                   <div className="rounded-xl border border-emerald-300/25 bg-emerald-400/10 p-3 text-xs text-emerald-50">
-                    <strong>Authority Response Recorded:</strong>{" "}
+                    <strong>Respons Instansi Tercatat:</strong>{" "}
                     {latestSubmission.authorityResponseNote}
                   </div>
                 ) : null}
@@ -1005,10 +1029,10 @@ export function IncidentWorkspace({
             <Card className="lg:col-span-6 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
               <div className="shrink-0">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                  REPAIR VERIFICATION &amp; AI AUDIT
+                  VERIFIKASI PERBAIKAN &amp; AUDIT AI
                 </p>
                 <h2 className="text-sm sm:text-base font-semibold text-white">
-                  Before / After Repair Audit
+                  Audit Perbaikan Sebelum / Sesudah
                 </h2>
               </div>
 
@@ -1020,7 +1044,7 @@ export function IncidentWorkspace({
                   <input
                     id="repair-after-photo"
                     type="file"
-                    aria-label="Current road condition photo"
+                    aria-label="Foto kondisi jalan terkini"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) => setRepairPhoto(e.target.files?.[0] ?? null)}
                     className="block w-full text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-white"
@@ -1028,10 +1052,10 @@ export function IncidentWorkspace({
                   <input
                     id="repair-notes"
                     type="text"
-                    aria-label="Repair observation notes"
+                    aria-label="Catatan observasi perbaikan"
                     value={repairNotes}
                     onChange={(e) => setRepairNotes(e.target.value)}
-                    placeholder="Asphalt patched, edge depression..."
+                    placeholder="Aspal ditambal, tepi ambles..."
                     className="rw-input min-h-[36px] px-3 text-xs"
                   />
                 </div>
@@ -1043,15 +1067,15 @@ export function IncidentWorkspace({
                 >
                   <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                   {verifyingRepair
-                    ? "Comparing Before & After..."
-                    : "Submit After-Repair Comparison"}
+                    ? "Membandingkan Sebelum & Sesudah..."
+                    : "Kirim Perbandingan Sesudah Perbaikan"}
                 </Button>
               </form>
 
               <div className="rw-scroll-panel flex-1 pt-3 space-y-3">
                 {bundle.repairVerifications.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-6">
-                    No after-repair photo comparisons submitted yet.
+                    Belum ada perbandingan foto sesudah perbaikan yang dikirim.
                   </p>
                 ) : (
                   bundle.repairVerifications.map((ver) => (
@@ -1061,7 +1085,7 @@ export function IncidentWorkspace({
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-white">
-                          AI Recommendation
+                          Rekomendasi AI
                         </span>
                         <VerificationOutcomeBadge
                           outcome={ver.aiRecommendedOutcome}
@@ -1072,28 +1096,32 @@ export function IncidentWorkspace({
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/media/${ver.beforeMediaId}`}
-                            alt="Before repair"
+                            alt="Sebelum perbaikan"
                             className="aspect-video w-full rounded-lg object-cover border border-white/12"
                           />
                           <figcaption className="mt-0.5 text-[10px] font-mono text-slate-400">
-                            BEFORE
+                            SEBELUM
                           </figcaption>
                         </figure>
                         <figure>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/media/${ver.afterMediaId}`}
-                            alt="After claimed repair"
+                            alt="Sesudah klaim perbaikan"
                             className="aspect-video w-full rounded-lg object-cover border border-white/12"
                           />
                           <figcaption className="mt-0.5 text-[10px] font-mono text-slate-400">
-                            AFTER
+                            SESUDAH
                           </figcaption>
                         </figure>
                       </div>
                       <div className="text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-1">
                         <span>
-                          Human Audit: <strong>{ver.humanDecision}</strong>
+                          Audit Manusia:{" "}
+                          <strong>
+                            {HUMAN_REVIEW_DECISION_LABELS[ver.humanDecision] ??
+                              ver.humanDecision}
+                          </strong>
                           {ver.finalOutcome ? ` (${ver.finalOutcome})` : ""}
                         </span>
                         {ver.overrideReason ? (
@@ -1112,19 +1140,19 @@ export function IncidentWorkspace({
             <Card className="lg:col-span-6 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
               <div className="shrink-0 pb-2.5 border-b border-white/10">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                  30 / 60 / 90-DAY PUBLIC MONITORING
+                  PEMANTAUAN PUBLIK 30 / 60 / 90 HARI
                 </p>
                 <h2 className="text-sm sm:text-base font-semibold text-white">
-                  Post-Repair Durability Checkpoints
+                  Titik Pemantauan Ketahanan Pasca Perbaikan
                 </h2>
               </div>
 
               <div className="rw-scroll-panel flex-1 pt-3 space-y-2.5">
                 {bundle.repairMonitoring.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-white/20 bg-white/[0.045] p-6 text-center text-xs text-slate-300">
-                    30, 60, and 90-day checkpoints are scheduled automatically
-                    once an authorized reviewer confirms a repair as{" "}
-                    <strong>REPAIRED</strong>.
+                    Titik pemantauan hari ke-30, 60, dan 90 dijadwalkan secara
+                    otomatis setelah peninjau berwenang mengonfirmasi perbaikan
+                    sebagai <strong>DIPERBAIKI</strong>.
                   </div>
                 ) : (
                   bundle.repairMonitoring.map((cp) => (
@@ -1139,14 +1167,15 @@ export function IncidentWorkspace({
                             aria-hidden="true"
                           />
                           <span className="font-semibold text-xs text-white">
-                            Day {cp.checkpointDay} Checkpoint
+                            Titik Pemantauan Hari {cp.checkpointDay}
                           </span>
                           <span className="text-[11px] text-slate-400">
-                            Due {formatShortDate(cp.dueAt)}
+                            Jatuh tempo {formatShortDate(cp.dueAt)}
                           </span>
                         </div>
                         <span className="rounded-full border border-white/20 glass px-2 py-0.5 font-mono text-[10px] font-semibold">
-                          {cp.checkpointStatus}
+                          {CHECKPOINT_STATUS_LABELS[cp.checkpointStatus] ??
+                            cp.checkpointStatus}
                         </span>
                       </div>
                       {cp.notes ? (
@@ -1159,7 +1188,7 @@ export function IncidentWorkspace({
                       >
                         <input
                           type="file"
-                          aria-label={`Upload Day ${cp.checkpointDay} inspection photo`}
+                          aria-label={`Unggah foto pemeriksaan Hari ${cp.checkpointDay}`}
                           accept="image/jpeg,image/png,image/webp"
                           onChange={(e) =>
                             setCheckpointFiles((prev) => ({
@@ -1171,8 +1200,8 @@ export function IncidentWorkspace({
                         />
                         <input
                           type="text"
-                          aria-label={`Notes for Day ${cp.checkpointDay}`}
-                          placeholder="Inspection note..."
+                          aria-label={`Catatan untuk Hari ${cp.checkpointDay}`}
+                          placeholder="Catatan pemeriksaan..."
                           value={checkpointNotes[cp.id] ?? ""}
                           onChange={(e) =>
                             setCheckpointNotes((prev) => ({
@@ -1189,8 +1218,8 @@ export function IncidentWorkspace({
                           disabled={submittingCheckpointId === cp.id}
                         >
                           {submittingCheckpointId === cp.id
-                            ? "Checking..."
-                            : "Inspect"}
+                            ? "Memeriksa..."
+                            : "Periksa"}
                         </Button>
                       </form>
                     </div>
@@ -1208,10 +1237,10 @@ export function IncidentWorkspace({
               <div className="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                    AUDIT TRAIL
+                    JEJAK AUDIT
                   </p>
                   <h2 className="text-sm sm:text-base font-semibold text-white">
-                    Immutable Status History
+                    Riwayat Status Tak Berubah
                   </h2>
                 </div>
                 <ShieldCheck
@@ -1236,7 +1265,8 @@ export function IncidentWorkspace({
                           {STATUS_LABELS[h.toStatus]}
                         </span>
                         <span className="font-mono text-[10px] text-slate-400">
-                          by {h.changedByType}
+                          oleh{" "}
+                          {ACTOR_TYPE_LABELS[h.changedByType] ?? h.changedByType}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-200">{h.reason}</p>
@@ -1250,16 +1280,16 @@ export function IncidentWorkspace({
             <div className="lg:col-span-4 min-h-0 flex flex-col gap-3 overflow-hidden">
               <Card className="rounded-2xl p-4 space-y-2">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
-                  INCIDENT DETAILS
+                  DETAIL INSIDEN
                 </p>
                 <p className="text-xs text-slate-200 leading-relaxed">
                   {incident.description ||
-                    "No extra narrative description provided by the anonymous reporter."}
+                    "Tidak ada deskripsi naratif tambahan dari pelapor anonim."}
                 </p>
                 <div className="pt-2 border-t border-white/10 text-[11px] text-slate-400 space-y-1">
                   {incident.roadName ? (
                     <p>
-                      <strong className="text-slate-200">Road:</strong>{" "}
+                      <strong className="text-slate-200">Jalan:</strong>{" "}
                       {incident.roadName}
                     </p>
                   ) : null}
@@ -1282,12 +1312,12 @@ export function IncidentWorkspace({
                     aria-hidden="true"
                   />
                   <h3 className="text-xs font-semibold text-white">
-                    Duplicate Candidates ({bundle.duplicateSuggestions.length})
+                    Kandidat Duplikat ({bundle.duplicateSuggestions.length})
                   </h3>
                 </div>
                 {bundle.duplicateSuggestions.length === 0 ? (
                   <p className="mt-2 text-xs text-slate-400">
-                    No nearby duplicate candidates detected within spatial radius.
+                    Tidak ada kandidat duplikat terdekat dalam radius spasial.
                   </p>
                 ) : (
                   <ul className="mt-2.5 space-y-2 text-xs text-slate-200">
@@ -1300,9 +1330,12 @@ export function IncidentWorkspace({
                           {d.candidateIncidentNumber ?? d.candidateIncidentId}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {d.distanceMeters}m away ·{" "}
-                          {Math.round(d.similarityScore * 100)}% match ·{" "}
-                          <strong>{d.resolutionStatus}</strong>
+                          {d.distanceMeters} m jauhnya ·{" "}
+                          {Math.round(d.similarityScore * 100)}% cocok ·{" "}
+                          <strong>
+                            {DUPLICATE_RESOLUTION_LABELS[d.resolutionStatus] ??
+                              d.resolutionStatus}
+                          </strong>
                         </div>
                       </li>
                     ))}

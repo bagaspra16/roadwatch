@@ -40,10 +40,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED_ADMIN") {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
     return NextResponse.json(
-      { error: "Failed loading admin incidents." },
+      { error: "Gagal memuat insiden admin." },
       { status: 500 }
     );
   }

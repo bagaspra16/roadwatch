@@ -26,7 +26,7 @@ import { ArrowRight } from "lucide-react";
 import { useFoldScrollContainer } from "@/components/ui/folio-fold-menu";
 
 /* Pinned hero: the camera glides up one oversized misty road photograph while
-   five ROADWATCH story beats roll through line masks. A WebGL depth pass lets
+   five MataJalan story beats roll through line masks. A WebGL depth pass lets
    the tree crowns slide against the forest floor so the photograph reads as a
    place, not a print. Without WebGL the plain photo pans. */
 
@@ -39,7 +39,7 @@ const SCENE = {
   src: "https://cdn.21st.dev/assets/mirror/78/784ab470bca06110db5e7c8ebfec68b10c558d9d27fb0a0f120690565d8180e1.webp",
   depth:
     "https://cdn.21st.dev/assets/mirror/58/587d5a3a5ecd2b6961607ffe25b4804cabe8fc8f7f5a137860451e46d22ae2c3.webp",
-  alt: "Aerial view of a misty forest path climbing through spruce trees and a plank bridge toward a clearing",
+  alt: "Pemandangan udara jalan setapak berkabut yang menanjak melewati pohon cemara dan jembatan papan menuju area terbuka",
   ratio: 2160 / 3840,
   cabins: { u: 0.49, v: 0.17 },
 };
@@ -74,34 +74,34 @@ type Beat = { place: string; step: number; from: number; lines: string[] };
 
 const BEATS: Beat[] = [
   {
-    place: "Reported",
+    place: "Dilaporkan",
     step: 1,
     from: 0,
-    lines: ["A pothole on your street.", "Pin it in under two minutes."],
+    lines: ["Lubang di jalan Anda.", "Tandai dalam dua menit."],
   },
   {
-    place: "AI triage",
+    place: "Triase AI",
     step: 2,
     from: 0.14,
-    lines: ["The photograph is checked.", "Severity and damage mapped."],
+    lines: ["Foto diperiksa.", "Keparahan dan kerusakan dipetakan."],
   },
   {
-    place: "Escalated",
+    place: "Dieskalasi",
     step: 3,
     from: 0.28,
-    lines: ["A SP4N-LAPOR! dossier", "with a ticket reference."],
+    lines: ["Dossier SP4N-LAPOR!", "dengan nomor tiket."],
   },
   {
-    place: "Repair claimed",
+    place: "Klaim perbaikan",
     step: 4,
     from: 0.48,
-    lines: ["The agency says it is fixed.", "We ask for the evidence."],
+    lines: ["Instansi bilang sudah diperbaiki.", "Kami minta buktinya."],
   },
   {
-    place: "Verified",
+    place: "Terverifikasi",
     step: 5,
     from: 0.74,
-    lines: ["Before and after, audited.", "A road that stays fixed."],
+    lines: ["Sebelum dan sesudah, diaudit.", "Jalan yang tetap mulus."],
   },
 ];
 
@@ -1044,7 +1044,7 @@ function Lines({
       {last ? (
         <div className="-m-1.5 mt-[18px] overflow-hidden p-1.5 @3xl:mt-[26px]">
           <motion.div variants={row}>
-            <TrailButton label="Report a hazard" />
+            <TrailButton label="Laporkan bahaya" />
           </motion.div>
         </div>
       ) : null}
@@ -1103,7 +1103,7 @@ function TrailLine({
         className="mt-3 hidden text-[12px] text-white/60 @3xl:block"
         style={{ opacity: hint }}
       >
-        Scroll to follow the road
+        Gulir untuk mengikuti jalan
       </motion.p>
     </div>
   );
@@ -1130,7 +1130,7 @@ function ScreenReaderBeats() {
     <ol className="sr-only">
       {BEATS.map((beat) => (
         <li key={beat.place}>
-          Stage {beat.step}, {beat.place}: {beat.lines.join(" ")}
+Tahap {beat.step}, {beat.place}: {beat.lines.join(" ")}
         </li>
       ))}
     </ol>
@@ -1142,7 +1142,7 @@ function ScreenReaderBeats() {
 function StillVersion({ wrapRef }: { wrapRef: RefObject<HTMLDivElement | null> }) {
   return (
     <section
-      aria-label="Roadwatch"
+      aria-label="MataJalan"
       className="@container relative min-h-[100svh] w-full overflow-hidden"
       style={{ background: NIGHT }}
     >
@@ -1163,7 +1163,7 @@ function StillVersion({ wrapRef }: { wrapRef: RefObject<HTMLDivElement | null> }
                   className="text-[12px] font-medium uppercase tracking-[0.16em] text-white/75"
                   style={{ fontFamily: SANS }}
                 >
-                  Stage {beat.step} · {beat.place}
+Tahap {beat.step} · {beat.place}
                 </p>
                 <p
                   className="mt-2 max-w-[16em] text-balance text-[clamp(26px,7.4cqw,32px)] leading-[1.06] text-white @3xl:text-[clamp(32px,3cqw,46px)]"
@@ -1175,7 +1175,7 @@ function StillVersion({ wrapRef }: { wrapRef: RefObject<HTMLDivElement | null> }
             ))}
           </ol>
           <div className="mt-8">
-            <TrailButton label="Report a hazard" />
+            <TrailButton label="Laporkan bahaya" />
           </div>
         </div>
       </div>
@@ -1263,7 +1263,7 @@ export function RoadwatchHero() {
   };
 
   return (
-    <section aria-label="Roadwatch" className="relative w-full" style={{ background: NIGHT }}>
+    <section aria-label="MataJalan" className="relative w-full" style={{ background: NIGHT }}>
       <ScreenReaderBeats />
       <div ref={wrapRef} data-track className="relative h-[660vh] w-full">
         <div

@@ -16,7 +16,7 @@ export interface OsmSearchCandidate {
   roadClass: string | null;
 }
 
-const OSM_USER_AGENT = "ROADWATCH-Civic-Platform/1.0 (public-accountability)";
+const OSM_USER_AGENT = "MataJalan-Civic-Platform/1.0 (public-accountability)";
 
 // Short-lived in-memory cache (rounded ~11m grid) to respect Nominatim fair-use limits
 const reverseCache = new Map<

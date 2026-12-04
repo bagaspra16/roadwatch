@@ -1,4 +1,4 @@
--- Migration 0006: Grant PostgREST API Roles Access to ROADWATCH Objects
+-- Migration 0006: Grant PostgREST API Roles Access to MataJalan Objects
 --
 -- Supabase's default privileges are not guaranteed when the earlier migrations
 -- are applied manually or by a non-owner role. Without these grants PostgREST

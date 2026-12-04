@@ -7,8 +7,8 @@ import { isLocalAdminPasscodeConfigured } from "@/lib/env";
 import { getAuthenticatedAdmin } from "@/lib/security/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Admin Sign In",
-  description: "Passcode authentication for authorized ROADWATCH administrators.",
+  title: "Masuk Admin",
+  description: "Autentikasi sandi untuk administrator MataJalan yang berwenang.",
 };
 
 async function AdminLoginGate() {

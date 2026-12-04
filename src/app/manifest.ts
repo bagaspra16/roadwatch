@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ROADWATCH — Road Intelligence & Public Accountability",
-    short_name: "ROADWATCH",
+    name: "MataJalan — Intelijen Jalan & Akuntabilitas Publik",
+    short_name: "MataJalan",
     description:
-      "Anonymous civic road hazard reporting, AI visual triage, official SP4N-LAPOR! escalation, and 30/60/90-day repair verification.",
+      "Pelaporan bahaya jalan secara anonim oleh warga, triase visual AI, eskalasi resmi SP4N-LAPOR!, dan verifikasi perbaikan 30/60/90 hari.",
     start_url: "/",
     display: "standalone",
     background_color: "#f4f4f5",

@@ -91,13 +91,13 @@ export function PublicMapExplorer({
 
         const res = await fetch(`/api/incidents?${params.toString()}`);
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed loading map data.");
+        if (!res.ok) throw new Error(data.error || "Gagal memuat data peta.");
         setItems(data.items ?? []);
         setTotal(data.total ?? 0);
         setPage(data.page ?? targetPage);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed loading map incidents."
+          err instanceof Error ? err.message : "Gagal memuat insiden peta."
         );
       } finally {
         setLoading(false);
@@ -127,25 +127,25 @@ export function PublicMapExplorer({
 
   const telemetry = [
     {
-      label: "Active",
+      label: "Aktif",
       value: stats.activeHazards,
       icon: Activity,
       tone: "text-[#ff8a8d]",
     },
     {
-      label: "Escalated",
+      label: "Dieskalasi",
       value: stats.escalatedToAuthority,
       icon: FileCheck2,
       tone: "text-indigo-300",
     },
     {
-      label: "Verified",
+      label: "Terverifikasi",
       value: stats.repairsVerified,
       icon: CheckCircle2,
       tone: "text-[#7dd3a7]",
     },
     {
-      label: "30/60/90d",
+      label: "30/60/90h",
       value: stats.monitoringCheckpointsActive,
       icon: Clock,
       tone: "text-amber-300",
@@ -153,10 +153,10 @@ export function PublicMapExplorer({
   ];
 
   const stagePills: Array<{ key: StageFilter; label: string; dot: string }> = [
-    { key: "ALL", label: "All", dot: "bg-white/60" },
-    { key: "PROBLEM", label: "Reported", dot: "bg-[#dc2626]" },
-    { key: "PROCESSING", label: "Escalated", dot: "bg-[#4f46e5]" },
-    { key: "REPAIRED", label: "Verified", dot: "bg-[#16a34a]" },
+    { key: "ALL", label: "Semua", dot: "bg-white/60" },
+    { key: "PROBLEM", label: "Dilaporkan", dot: "bg-[#dc2626]" },
+    { key: "PROCESSING", label: "Dieskalasi", dot: "bg-[#4f46e5]" },
+    { key: "REPAIRED", label: "Terverifikasi", dot: "bg-[#16a34a]" },
   ];
 
   return (
@@ -166,10 +166,10 @@ export function PublicMapExplorer({
         <div className="flex items-center gap-3 min-w-0">
           <div className="min-w-0">
             <p className="eyebrow text-[#7dd3a7]">
-              OpenStreetMap · Live Registry
+              OpenStreetMap · Registri Langsung
             </p>
             <h1 className="display-font text-2xl sm:text-3xl tracking-tight text-white leading-tight truncate">
-              Public Road Hazard Map
+              Peta Bahaya Jalan Publik
             </h1>
           </div>
         </div>
@@ -195,7 +195,7 @@ export function PublicMapExplorer({
 
           <div
             role="group"
-            aria-label="Lifecycle stage filter"
+            aria-label="Filter tahap siklus hidup"
             className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] p-1"
           >
             {stagePills.map((st) => {
@@ -228,7 +228,7 @@ export function PublicMapExplorer({
             className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#ff7a7e]/30 bg-gradient-to-br from-[#ff5a5f] to-[#b31220] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_12px_30px_-14px_rgba(225,29,46,0.75)] transition-all hover:brightness-110"
           >
             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-            Report Hazard
+            Laporkan Bahaya
           </Link>
         </div>
       </div>
@@ -241,26 +241,26 @@ export function PublicMapExplorer({
               e.preventDefault();
               fetchIncidents(1);
             }}
-            aria-label="Filter public road hazards"
+            aria-label="Filter bahaya jalan publik"
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2 items-center"
           >
             <div className="col-span-2 sm:col-span-1 lg:col-span-3">
               <label htmlFor="filter-keyword" className="visually-hidden">
-                Keyword or Incident ID
+                Kata kunci atau ID Insiden
               </label>
               <input
                 id="filter-keyword"
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search ID (RW-...) or street"
+                placeholder="Cari ID (RW-...) atau jalan"
                 className="rw-input w-full px-3 text-xs sm:text-sm"
               />
             </div>
 
             <div className="lg:col-span-2">
               <label htmlFor="filter-severity" className="visually-hidden">
-                Severity
+                Tingkat Keparahan
               </label>
               <select
                 id="filter-severity"
@@ -268,7 +268,7 @@ export function PublicMapExplorer({
                 onChange={(e) => setSeverity(e.target.value)}
                 className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
-                <option value="">All severities</option>
+                <option value="">Semua tingkat keparahan</option>
                 {SEVERITY_LEVELS.map((sev) => (
                   <option key={sev} value={sev}>
                     {SEVERITY_LABELS[sev]}
@@ -279,7 +279,7 @@ export function PublicMapExplorer({
 
             <div className="lg:col-span-2">
               <label htmlFor="filter-category" className="visually-hidden">
-                Damage Type
+                Jenis Kerusakan
               </label>
               <select
                 id="filter-category"
@@ -287,7 +287,7 @@ export function PublicMapExplorer({
                 onChange={(e) => setDamageType(e.target.value)}
                 className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
-                <option value="">All categories</option>
+                <option value="">Semua kategori</option>
                 {DAMAGE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {DAMAGE_CATEGORY_LABELS[cat]}
@@ -306,7 +306,7 @@ export function PublicMapExplorer({
                 onChange={(e) => setStatus(e.target.value)}
                 className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
-                <option value="">All statuses</option>
+                <option value="">Semua status</option>
                 {INCIDENT_STATUSES.map((st) => (
                   <option key={st} value={st}>
                     {STATUS_LABELS[st]}
@@ -323,18 +323,18 @@ export function PublicMapExplorer({
                   onChange={(e) => setUseViewportFilter(e.target.checked)}
                   className="h-3.5 w-3.5 accent-[#7dd3a7]"
                 />
-                <span>In map view</span>
+                <span>Dalam tampilan peta</span>
               </label>
               <div className="flex items-center gap-1.5">
                 <Button type="submit" size="sm" className="min-h-[38px] px-3.5">
                   <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                  Apply
+                  Terapkan
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-label="Reset filters"
+                  aria-label="Atur Ulang Filter"
                   className="min-h-[38px] px-3"
                   onClick={() => {
                     setSeverity("");
@@ -377,7 +377,7 @@ export function PublicMapExplorer({
             )}
           >
             <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            Map
+            Peta
           </button>
           <button
             type="button"
@@ -391,12 +391,12 @@ export function PublicMapExplorer({
             )}
           >
             <List className="h-3.5 w-3.5" aria-hidden="true" />
-            Directory ({visibleItems.length})
+            Direktori ({visibleItems.length})
           </button>
         </div>
 
         <span role="status" aria-live="polite" className="font-mono text-[11px] text-slate-400">
-          {loading ? "Updating..." : `${total} incidents`}
+          {loading ? "Memperbarui..." : `${total} insiden`}
         </span>
       </div>
 
@@ -426,12 +426,12 @@ export function PublicMapExplorer({
           <div className="shrink-0 flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-white">
-                Hazard Directory
+                Direktori Bahaya
               </h2>
               <p role="status" aria-live="polite" className="font-mono text-[11px] text-slate-400 truncate">
                 {loading
-                  ? "Refreshing registry..."
-                  : `${visibleItems.length} shown · ${total} total`}
+                  ? "Menyegarkan registri..."
+                  : `${visibleItems.length} ditampilkan · ${total} total`}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -443,7 +443,7 @@ export function PublicMapExplorer({
                 disabled={page <= 1 || loading}
                 onClick={() => fetchIncidents(page - 1)}
               >
-                Prev
+                Sebelumnya
               </Button>
               <span className="font-mono text-[11px] text-slate-300 tabular-nums">
                 {page}/{totalPages}
@@ -456,7 +456,7 @@ export function PublicMapExplorer({
                 disabled={page >= totalPages || loading}
                 onClick={() => fetchIncidents(page + 1)}
               >
-                Next
+                Berikutnya
               </Button>
             </div>
           </div>
@@ -465,10 +465,10 @@ export function PublicMapExplorer({
             {visibleItems.length === 0 ? (
               <div className="p-8 text-center">
                 <p className="text-sm font-medium text-white">
-                  No incidents match your active filters.
+                  Tidak ada insiden yang cocok dengan filter aktif Anda.
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
-                  Clear filters or pan out on the map to explore nearby spots.
+                  Hapus filter atau geser peta keluar untuk menjelajahi titik di sekitar.
                 </p>
               </div>
             ) : (
@@ -509,14 +509,14 @@ export function PublicMapExplorer({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
                       >
-                        Maps
+                        Peta
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                       <Link
                         href={`/incidents/${inc.incidentNumber}`}
                         className="inline-flex items-center gap-1 font-semibold text-[#ff8a8d] hover:underline"
                       >
-                        Inspect
+                        Periksa
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </Link>
                     </div>

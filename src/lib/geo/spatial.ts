@@ -114,7 +114,7 @@ export function recommendRoadAuthority(params: {
   return {
     recommendedAuthority,
     uncertaintyNote:
-      "Road jurisdiction (National / Provincial / Regency-City / Village) cannot be definitively verified from coordinates alone. Verify road classification on SP4N-LAPOR! before finalizing recipient selection.",
+      "Yurisdiksi jalan (Nasional / Provinsi / Kabupaten-Kota / Desa) tidak dapat diverifikasi secara definitif hanya dari koordinat. Verifikasi klasifikasi jalan di SP4N-LAPOR! sebelum menetapkan penerima laporan.",
     channelUrl: "https://www.lapor.go.id/",
   };
 }

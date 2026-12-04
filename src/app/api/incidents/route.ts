@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid query parameters.", details: parsed.error.flatten() },
+        { error: "Parameter kueri tidak valid.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `Rate limit reached. Please wait ${rate.retryAfterSeconds} seconds before submitting another report.`,
+          error: `Batas laju tercapai. Tunggu ${rate.retryAfterSeconds} detik sebelum mengirim laporan lain.`,
         },
         {
           status: 429,
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     const honeypot = formData.get("website");
     if (typeof honeypot === "string" && honeypot.trim().length > 0) {
       return NextResponse.json(
-        { error: "Submission rejected." },
+        { error: "Pengiriman ditolak." },
         { status: 400 }
       );
     }
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
     const file = formData.get("image");
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { error: "A road damage photograph (JPEG, PNG, or WebP) is required." },
+        { error: "Foto kerusakan jalan (JPEG, PNG, atau WebP) diperlukan." },
         { status: 400 }
       );
     }
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
     const lngRaw = Number(formData.get("longitude"));
     if (!Number.isFinite(latRaw) || !Number.isFinite(lngRaw)) {
       return NextResponse.json(
-        { error: "Valid latitude and longitude coordinates are required." },
+        { error: "Koordinat lintang dan bujur yang valid diperlukan." },
         { status: 400 }
       );
     }
