@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   Activity,
   ArrowRight,
@@ -15,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { getRepository } from "@/lib/repositories";
 
 async function LiveHomeTelemetryAndMap() {
+  await connection();
   const repo = getRepository();
   const [stats, mapFeed] = await Promise.all([
     repo.getPublicPlatformStats(),

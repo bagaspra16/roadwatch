@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Camera } from "lucide-react";
 import { PublicMapExplorer } from "@/components/public-map-explorer";
 import { getRepository } from "@/lib/repositories";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 async function MapDataLoader() {
+  await connection();
   const repo = getRepository();
   const initial = await repo.listPublicIncidents({ page: 1, limit: 24 });
   return (

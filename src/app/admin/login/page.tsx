@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { AdminLoginForm } from "@/components/admin-login-form";
 import {
   isLocalAdminPasscodeConfigured,
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 async function AdminLoginGate() {
+  await connection();
   const admin = await getAuthenticatedAdmin();
   if (admin) {
     redirect("/admin");

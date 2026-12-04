@@ -21,11 +21,22 @@ export async function GET() {
   if (supabaseConfigured) {
     try {
       const client = createSupabaseServiceClient();
-      const { error } = await client
-        .from("incidents")
-        .select("id", { count: "exact", head: true });
-      if (error) {
-        supabaseDbError = error.message;
+      const [{ error, status }, { data: buckets, error: bucketError }] =
+        await Promise.all([
+          client.from("incidents").select("id").limit(1),
+          client.storage.listBuckets(),
+        ]);
+
+      if (error || status >= 400) {
+        supabaseDbError =
+          error?.message || `Supabase REST returned HTTP ${status}.`;
+      } else if (bucketError) {
+        supabaseDbError = `Storage error: ${bucketError.message}`;
+      } else if (
+        !(buckets ?? []).some((b) => b.id === "incident-evidence")
+      ) {
+        supabaseDbError =
+          "Tables exist, but storage bucket 'incident-evidence' is missing. Run migration 0004 / setup_all_in_one.sql.";
       } else {
         supabaseDbReachable = true;
       }

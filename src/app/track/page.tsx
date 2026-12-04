@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { TrackPortal } from "@/components/track-portal";
 import { getRepository } from "@/lib/repositories";
 import {
@@ -19,6 +20,7 @@ async function TrackLoader({
 }: {
   searchParams: Promise<{ incident?: string }>;
 }) {
+  await connection();
   const sp = await searchParams;
   const cookieStore = await cookies();
   const session = verifyReporterSession(

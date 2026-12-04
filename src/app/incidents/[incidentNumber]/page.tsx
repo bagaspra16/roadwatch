@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { IncidentWorkspace } from "@/components/incident-workspace";
 import { getRepository } from "@/lib/repositories";
 import { getAuthenticatedAdmin } from "@/lib/security/admin-auth";
@@ -21,6 +22,7 @@ async function IncidentDetailLoader({
 }: {
   params: Promise<{ incidentNumber: string }>;
 }) {
+  await connection();
   const { incidentNumber } = await params;
   const repo = getRepository();
   const incident = await repo.getIncidentByNumber(incidentNumber);
