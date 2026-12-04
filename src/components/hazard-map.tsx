@@ -475,8 +475,8 @@ export function HazardMap({
     return () => controller.abort();
   }, [mode, selectedLocation]);
 
-  async function handleGeoSearch(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleGeoSearch(e?: React.SyntheticEvent) {
+    e?.preventDefault();
     const q = searchQuery.trim();
     if (q.length < 2) return;
     setSearching(true);
@@ -533,8 +533,7 @@ export function HazardMap({
       {showSearch ? (
         <div className="relative">
           <search>
-            <form
-              onSubmit={handleGeoSearch}
+            <div
               className="flex flex-col sm:flex-row gap-2"
               aria-label="Search geographic location via OpenStreetMap"
             >
@@ -551,18 +550,25 @@ export function HazardMap({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleGeoSearch(e);
+                    }
+                  }}
                   placeholder="Search street, intersection, or city (OpenStreetMap)..."
                   className="rw-input w-full pl-10 pr-4 text-sm"
                 />
               </div>
               <button
-                type="submit"
+                type="button"
+                onClick={handleGeoSearch}
                 disabled={searching}
                 className="min-h-[48px] rounded-xl bg-[#111214] px-5 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
               >
                 {searching ? "Searching OSM..." : "Locate on OSM"}
               </button>
-            </form>
+            </div>
           </search>
 
           {searchResults.length > 1 ? (

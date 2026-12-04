@@ -81,8 +81,14 @@ export function IncidentWorkspace({
   const [preparingComplaint, setPreparingComplaint] = useState(false);
   const [copiedComplaint, setCopiedComplaint] = useState(false);
   const [ticketNumber, setTicketNumber] = useState("");
-  const [submittedDate, setSubmittedDate] = useState(
-    new Date().toISOString().slice(0, 10)
+  // Format "today" in a fixed time zone so SSR and hydration agree.
+  const [submittedDate, setSubmittedDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date())
   );
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [savingTicket, setSavingTicket] = useState(false);
