@@ -25,6 +25,11 @@ const SEVERITY_COLORS: Record<SeverityLevel, string> = {
   LOW: "#2563eb",
 };
 
+// Next/Turbopack emits the MapLibre worker as a chunk whose URL can resolve
+// incorrectly in some runtimes. Serve the package worker from /public so the
+// map always has a stable, same-origin module worker.
+const MAPLIBRE_WORKER_URL = "/maplibre-gl-worker.mjs";
+
 type LifecycleStage = "PROBLEM" | "PROCESSING" | "REPAIRED";
 
 export function getLifecycleStage(status: IncidentStatus): LifecycleStage {
@@ -272,6 +277,8 @@ export function HazardMap({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
+    maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 
     const map = new maplibregl.Map({
       container: el,

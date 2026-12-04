@@ -8,26 +8,16 @@ import FolioFoldMenu, { type FoldLink } from "@/components/ui/folio-fold-menu";
 
 const FOLD_LINKS: FoldLink[] = [
   { label: "Overview", href: "/" },
-  { label: "Report Damage", href: "/report" },
   { label: "Hazard Map", href: "/map" },
+  { label: "Report Damage", href: "/report" },
   { label: "Track Report", href: "/track" },
-  { label: "How it works", href: "/how-it-works" },
   { label: "Admin", href: "/admin" },
 ];
-
-/**
- * The hero photograph is the fixed stage behind every route. Keeping it on the
- * fold-menu root (instead of inside the scrollable page) means the background
- * stays still while compact page content scrolls on small screens.
- */
-const PAGE_BACKGROUND =
-  "radial-gradient(1200px 820px at 12% -8%, rgba(52,211,153,0.15), transparent 62%), " +
-  "linear-gradient(180deg, rgba(6,10,8,0.34) 0%, rgba(6,10,8,0.68) 52%, rgba(6,10,8,0.94) 100%), " +
-  "url('/roadwatch-hero.webp') center 30% / cover no-repeat, #060a08";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const isHome = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -54,10 +44,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       brand={brand}
       links={FOLD_LINKS}
       accent="#7dd3a7"
-      background={PAGE_BACKGROUND}
-      pageBackground="transparent"
+      background="#060a08"
+      pageBackground="#060a08"
       height="100dvh"
-      scrollablePage
+      scrollablePage={isHome}
       activeHref={pathname}
       open={menuOpen}
       onOpenChange={setMenuOpen}
@@ -68,13 +58,38 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       }}
     >
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="relative flex min-h-dvh flex-col"
-      >
-        {children}
-      </main>
+      {isHome ? (
+        <main id="main-content" tabIndex={-1} className="relative min-h-full">
+          {children}
+        </main>
+      ) : (
+        <div className="flex h-full w-full flex-col overflow-hidden bg-[radial-gradient(1100px_760px_at_12%_-12%,rgba(52,211,153,0.14),transparent_62%),radial-gradient(900px_680px_at_92%_-4%,rgba(255,90,95,0.11),transparent_58%),linear-gradient(180deg,#060a08_0%,#08110c_46%,#060a08_100%)] pt-[62px]">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="relative flex flex-1 min-h-0 flex-col overflow-hidden"
+          >
+            {children}
+          </main>
+          <footer className="hidden sm:flex h-7 shrink-0 items-center justify-between border-t border-white/10 bg-black/30 px-4 sm:px-6 text-[11px] text-slate-400 backdrop-blur-md">
+            <span>
+              ROADWATCH Civic Audit · Anonymous public hazard registry
+              complementing{" "}
+              <a
+                href="https://www.lapor.go.id/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-200 underline decoration-white/25 underline-offset-2 hover:text-[#7dd3a7]"
+              >
+                SP4N-LAPOR!
+              </a>
+            </span>
+            <span className="font-mono text-[10px] text-slate-500">
+              No citizen login · Assistive AI triage &amp; 30/60/90d audit
+            </span>
+          </footer>
+        </div>
+      )}
     </FolioFoldMenu>
   );
 }
