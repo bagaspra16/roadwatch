@@ -1,7 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { isSupabaseConfigured, isSupabasePublicConfigured } from "@/lib/env";
+import {
+  getSupabaseAnonKey,
+  getSupabaseServiceKey,
+  getSupabaseUrl,
+  isSupabaseConfigured,
+  isSupabasePublicConfigured,
+} from "@/lib/env";
 
 /**
  * Server-only service-role Supabase client.
@@ -10,19 +16,15 @@ import { isSupabaseConfigured, isSupabasePublicConfigured } from "@/lib/env";
 export function createSupabaseServiceClient(): SupabaseClient {
   if (!isSupabaseConfigured()) {
     throw new Error(
-      "Supabase service-role environment variables are not configured."
+      "Supabase service-role environment variables are not configured (requires NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY)."
     );
   }
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
+  return createClient(getSupabaseUrl()!, getSupabaseServiceKey()!, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
 }
 
 /**
@@ -33,24 +35,20 @@ export async function createSupabaseAuthServerClient() {
     return null;
   }
   const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Ignore when invoked inside a Server Component render
-          }
-        },
+  return createServerClient(getSupabaseUrl()!, getSupabaseAnonKey()!, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
       },
-    }
-  );
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          );
+        } catch {
+          // Ignore when invoked inside a Server Component render
+        }
+      },
+    },
+  });
 }

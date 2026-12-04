@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   Camera,
   Check,
@@ -13,6 +14,7 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  Trash2,
 } from "lucide-react";
 import type { OsmSearchCandidate } from "@/lib/geo/osm";
 
@@ -63,7 +65,35 @@ export function HeroQuickReport() {
     incidentNumber: string;
     privateAccessToken: string;
     status: string;
+    autoRejected?: boolean;
+    autoDeleteAt?: string | null;
+    rejectionReason?: string | null;
+    observations?: string[];
   } | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [purgedNotice, setPurgedNotice] = useState(false);
+
+  useEffect(() => {
+    if (!created?.autoRejected || !created.autoDeleteAt) return;
+    const targetMs = new Date(created.autoDeleteAt).getTime();
+
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem === 0) {
+        fetch("/api/incidents/purge-expired", { method: "POST" })
+          .then(() => {
+            setPurgedNotice(true);
+            router.refresh();
+          })
+          .catch(() => setPurgedNotice(true));
+      }
+    };
+
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [created, router]);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -188,7 +218,12 @@ export function HeroQuickReport() {
         incidentNumber: data.incidentNumber,
         privateAccessToken: data.privateAccessToken,
         status: data.incident.status,
+        autoRejected: Boolean(data.autoRejected),
+        autoDeleteAt: data.autoDeleteAt ?? null,
+        rejectionReason: data.rejectionReason ?? null,
+        observations: data.aiAssessment?.observations ?? [],
       });
+      setPurgedNotice(false);
       router.refresh();
     } catch (err) {
       setError(
@@ -197,6 +232,69 @@ export function HeroQuickReport() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (created?.autoRejected) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border-2 border-red-400 bg-red-50 p-5 sm:p-6 text-[#111214] shadow-2xl space-y-4"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle
+            className="h-5 w-5 text-red-700 shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-red-700">
+              DATA DITOLAK · BUKAN MASALAH JALANAN
+            </p>
+            <h2 className="text-lg font-semibold text-red-950">
+              Photo Out of Road Context ({created.incidentNumber})
+            </h2>
+          </div>
+        </div>
+
+        <p className="text-xs text-red-900 leading-relaxed">
+          {created.rejectionReason ||
+            "AI Vision detected that the uploaded photograph does not depict road infrastructure or road damage."}
+        </p>
+
+        {created.observations && created.observations.length > 0 ? (
+          <ul className="list-disc pl-4 text-[11px] text-red-800 space-y-0.5">
+            {created.observations.slice(0, 3).map((obs, idx) => (
+              <li key={idx}>{obs}</li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="rounded-xl border border-red-200 bg-white p-3 text-xs flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-medium text-red-900">
+            <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
+            {purgedNotice
+              ? "Submission & photo permanently deleted."
+              : "Auto-deleting off-topic submission in:"}
+          </span>
+          <span className="font-mono text-sm font-bold text-red-700 tabular-nums">
+            {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCreated(null);
+            setPhoto(null);
+            setPreviewUrl(null);
+            setPurgedNotice(false);
+            setSecondsLeft(null);
+          }}
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#111214] px-5 text-xs font-semibold text-white hover:bg-[#e11d2e] cursor-pointer"
+        >
+          Upload Valid Road Damage Photo
+        </button>
+      </div>
+    );
   }
 
   if (created) {

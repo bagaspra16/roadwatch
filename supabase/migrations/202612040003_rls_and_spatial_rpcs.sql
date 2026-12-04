@@ -19,7 +19,7 @@ alter table public.audit_logs enable row level security;
 
 -- Helper function: is current Supabase Auth user an authorized admin?
 create or replace function public.is_roadwatch_admin()
-returns boolean language sql stable security definer as $$
+returns boolean language sql stable security definer set search_path = public, extensions as $$
   select exists (
     select 1 from public.admin_users au
     where au.user_id = auth.uid()
@@ -141,7 +141,7 @@ returns table (
   created_at timestamptz,
   distance_meters double precision
 )
-language sql stable security definer as $$
+language sql stable security definer set search_path = public, extensions as $$
   select
     i.id,
     i.incident_number,
@@ -198,7 +198,7 @@ returns table (
   created_at timestamptz,
   updated_at timestamptz
 )
-language sql stable security definer as $$
+language sql stable security definer set search_path = public, extensions as $$
   select
     i.id,
     i.incident_number,

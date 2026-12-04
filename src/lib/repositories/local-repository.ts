@@ -55,6 +55,10 @@ const DEFAULT_STATE: LocalDatabaseState = {
 };
 
 function getDataDir(): string {
+  // On Vercel serverless, process.cwd() (/var/task) is read-only.
+  if (process.env.VERCEL === "1") {
+    return path.join("/tmp", ".roadwatch-data");
+  }
   return path.join(process.cwd(), ".roadwatch-data");
 }
 

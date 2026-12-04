@@ -1,22 +1,54 @@
 export type StorageMode = "supabase" | "local";
 
+export function getSupabaseUrl(): string | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  return url || null;
+}
+
+export function getSupabaseAnonKey(): string | null {
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  return key || null;
+}
+
+export function getSupabaseServiceKey(): string | null {
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim();
+  return key || null;
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY
+    getSupabaseUrl() && getSupabaseAnonKey() && getSupabaseServiceKey()
   );
 }
 
 export function isSupabasePublicConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  return Boolean(getSupabaseUrl() && getSupabaseAnonKey());
+}
+
+export function getSupabaseDiagnostics() {
+  const hasUrl = Boolean(getSupabaseUrl());
+  const hasAnonKey = Boolean(getSupabaseAnonKey());
+  const hasServiceRoleKey = Boolean(getSupabaseServiceKey());
+  const missing: string[] = [];
+  if (!hasUrl) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!hasAnonKey) missing.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  if (!hasServiceRoleKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+
+  return {
+    hasUrl,
+    hasAnonKey,
+    hasServiceRoleKey,
+    missingEnvVars: missing,
+    isVercel: process.env.VERCEL === "1",
+  };
 }
 
 export function isGroqConfigured(): boolean {
-  return Boolean(process.env.GROQ_API_KEY && process.env.GROQ_VISION_MODEL);
+  return Boolean(
+    process.env.GROQ_API_KEY?.trim() && process.env.GROQ_VISION_MODEL?.trim()
+  );
 }
 
 export function getGroqConfig(): { apiKey: string; model: string } | null {

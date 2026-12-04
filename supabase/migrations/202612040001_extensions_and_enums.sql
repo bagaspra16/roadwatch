@@ -3,6 +3,7 @@
 
 create extension if not exists postgis;
 create extension if not exists pgcrypto;
+set search_path to public, extensions;
 
 do $$ begin
   create type public.damage_category as enum (

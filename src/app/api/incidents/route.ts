@@ -170,6 +170,10 @@ export async function POST(request: NextRequest) {
         privateAccessToken: result.privateAccessToken,
         tokenHint: result.tokenHint,
         publicUrl: result.publicUrl,
+        autoRejected: result.autoRejected,
+        autoDeleteAt: result.autoDeleteAt,
+        autoDeleteInSeconds: result.autoDeleteInSeconds,
+        rejectionReason: result.rejectionReason,
         aiAssessment: {
           id: result.aiAssessment.id,
           processingStatus: result.aiAssessment.processingStatus,

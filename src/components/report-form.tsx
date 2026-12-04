@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -13,6 +13,7 @@ import {
   LocateFixed,
   MapPin,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { HazardMap } from "@/components/hazard-map";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,10 @@ interface SubmissionReceipt {
   privateAccessToken: string;
   tokenHint: string;
   publicUrl: string;
+  autoRejected?: boolean;
+  autoDeleteAt?: string | null;
+  autoDeleteInSeconds?: number | null;
+  rejectionReason?: string | null;
   aiAssessment: {
     id: string;
     processingStatus: string;
@@ -117,6 +122,27 @@ export function ReportForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [purgedNotice, setPurgedNotice] = useState(false);
+
+  useEffect(() => {
+    if (!receipt?.autoRejected || !receipt.autoDeleteAt) return;
+    const targetMs = new Date(receipt.autoDeleteAt).getTime();
+
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem === 0) {
+        fetch("/api/incidents/purge-expired", { method: "POST" })
+          .then(() => setPurgedNotice(true))
+          .catch(() => setPurgedNotice(true));
+      }
+    };
+
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [receipt]);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -275,6 +301,71 @@ export function ReportForm() {
     a.download = `roadwatch-receipt-${receipt.incidentNumber}.txt`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  if (receipt?.autoRejected) {
+    return (
+      <Card
+        role="alert"
+        className="border-2 border-red-400 bg-red-50 p-6 sm:p-8 space-y-5"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            className="h-6 w-6 text-red-700 shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-red-700">
+              DATA DITOLAK · BUKAN MASALAH JALANAN
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold text-red-950">
+              Submission Rejected — Off-Topic Image ({receipt.incidentNumber})
+            </h2>
+            <p className="mt-1 text-sm text-red-900">
+              {receipt.rejectionReason ||
+                "AI Vision detected that this photograph is unrelated to road infrastructure or road damage."}
+            </p>
+          </div>
+        </div>
+
+        {receipt.aiAssessment.observations.length > 0 ? (
+          <div className="rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-950">
+            <p className="font-semibold">AI Observations</p>
+            <ul className="mt-1 list-disc pl-5 space-y-1 text-xs">
+              {receipt.aiAssessment.observations.map((obs, idx) => (
+                <li key={idx}>{obs}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="rounded-2xl border border-red-300 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-red-950">
+            <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
+            {purgedNotice
+              ? "This rejected submission and its uploaded photograph have been permanently deleted."
+              : "This submission will be permanently deleted automatically in:"}
+          </span>
+          <span className="font-mono text-lg font-bold text-red-700 tabular-nums">
+            {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
+          </span>
+        </div>
+
+        <Button
+          type="button"
+          variant="default"
+          onClick={() => {
+            setReceipt(null);
+            setImageFile(null);
+            setPreviewUrl(null);
+            setPurgedNotice(false);
+            setSecondsLeft(null);
+          }}
+        >
+          Upload a Valid Road Damage Photo
+        </Button>
+      </Card>
+    );
   }
 
   if (receipt) {
