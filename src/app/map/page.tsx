@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
-import { Camera } from "lucide-react";
 import { PublicMapExplorer } from "@/components/public-map-explorer";
 import { getRepository } from "@/lib/repositories";
 
@@ -15,45 +13,28 @@ export const metadata: Metadata = {
 async function MapDataLoader() {
   await connection();
   const repo = getRepository();
-  const initial = await repo.listPublicIncidents({ page: 1, limit: 24 });
+  const [initial, stats] = await Promise.all([
+    repo.listPublicIncidents({ page: 1, limit: 24 }),
+    repo.getPublicPlatformStats(),
+  ]);
   return (
     <PublicMapExplorer
       initialItems={initial.items}
       initialTotal={initial.total}
+      stats={stats}
     />
   );
 }
 
 export default function MapPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-            OPENSTREETMAP · MAPLIBRE GL
-          </p>
-          <h1 className="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight text-[#111214]">
-            Public Road Hazard Map
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
-            Filter citizen-reported defects by severity, damage type, and
-            accountability status. ROADWATCH maintains its own registry as the
-            primary source of truth.
-          </p>
-        </div>
-
-        <Link
-          href="/report"
-          className="inline-flex items-center gap-2 rounded-full bg-[#e11d2e] px-5 py-3 text-sm font-semibold text-white hover:bg-[#be1222] shrink-0"
-        >
-          <Camera className="h-4 w-4" aria-hidden="true" />
-          Report Hazard
-        </Link>
-      </div>
-
+    <div className="app-shell">
       <Suspense
         fallback={
-          <div className="h-[520px] rounded-2xl border border-zinc-200 bg-white animate-pulse" />
+          <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-12 gap-3">
+            <div className="lg:col-span-8 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
+            <div className="lg:col-span-4 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
+          </div>
         }
       >
         <MapDataLoader />

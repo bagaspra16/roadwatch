@@ -1,33 +1,38 @@
+import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import {
-  isLocalAdminPasscodeConfigured,
-  isSupabaseConfigured,
-} from "@/lib/env";
+import { isLocalAdminPasscodeConfigured } from "@/lib/env";
 import {
   getAuthenticatedAdmin,
   LOCAL_ADMIN_COOKIE_NAME,
 } from "@/lib/security/admin-auth";
 import { checkRateLimit, getClientIdentifier } from "@/lib/security/rate-limit";
 import { signLocalAdminSession } from "@/lib/security/tokens";
-import {
-  createSupabaseAuthServerClient,
-  createSupabaseServiceClient,
-} from "@/lib/supabase/server";
 
-const loginSchema = z.object({
-  email: z.string().email().optional(),
-  password: z.string().min(1),
-});
+const loginSchema = z
+  .object({
+    passcode: z.string().min(1).optional(),
+    password: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean((data.passcode ?? data.password)?.trim()), {
+    message: "Administrator passcode is required.",
+  });
+
+function timingSafePasscodeMatch(input: string, expected: string): boolean {
+  const inputHash = crypto.createHash("sha256").update(input, "utf8").digest();
+  const expectedHash = crypto
+    .createHash("sha256")
+    .update(expected, "utf8")
+    .digest();
+  return crypto.timingSafeEqual(inputHash, expectedHash);
+}
 
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
   return NextResponse.json({
     authenticated: Boolean(admin),
     admin,
-    supabaseConfigured: isSupabaseConfigured(),
-    localPasscodeEnabled:
-      !isSupabaseConfigured() && isLocalAdminPasscodeConfigured(),
+    passcodeConfigured: isLocalAdminPasscodeConfigured(),
   });
 }
 
@@ -46,81 +51,27 @@ export async function POST(request: NextRequest) {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Valid credentials are required." },
+        { error: "Administrator passcode is required." },
         { status: 400 }
       );
-    }
-
-    if (isSupabaseConfigured()) {
-      if (!parsed.data.email) {
-        return NextResponse.json(
-          { error: "Administrator email and password are required." },
-          { status: 400 }
-        );
-      }
-      const supabase = await createSupabaseAuthServerClient();
-      if (!supabase) {
-        return NextResponse.json(
-          { error: "Supabase Auth client unavailable." },
-          { status: 500 }
-        );
-      }
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: parsed.data.email,
-        password: parsed.data.password,
-      });
-
-      if (error || !data.user) {
-        return NextResponse.json(
-          { error: "Invalid administrator email or password." },
-          { status: 401 }
-        );
-      }
-
-      const service = createSupabaseServiceClient();
-      const { data: adminRow } = await service
-        .from("admin_users")
-        .select("user_id, email, role")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-
-      if (!adminRow) {
-        await supabase.auth.signOut();
-        return NextResponse.json(
-          {
-            error:
-              "Signed-in account is not registered in the ROADWATCH admin_users table.",
-          },
-          { status: 403 }
-        );
-      }
-
-      return NextResponse.json({
-        authenticated: true,
-        admin: {
-          userId: adminRow.user_id,
-          email: adminRow.email,
-          role: adminRow.role,
-          authProvider: "supabase",
-        },
-      });
     }
 
     if (!isLocalAdminPasscodeConfigured()) {
       return NextResponse.json(
         {
           error:
-            "Supabase Auth is not configured and ROADWATCH_LOCAL_ADMIN_PASSCODE is not set. Configure Supabase Auth or set ROADWATCH_LOCAL_ADMIN_PASSCODE in .env.local.",
+            "Administrator passcode is not configured. Set ROADWATCH_LOCAL_ADMIN_PASSCODE in .env.local.",
         },
         { status: 503 }
       );
     }
 
+    const submitted = (parsed.data.passcode ?? parsed.data.password ?? "").trim();
     const expected = process.env.ROADWATCH_LOCAL_ADMIN_PASSCODE?.trim() ?? "";
-    if (parsed.data.password !== expected) {
+
+    if (!timingSafePasscodeMatch(submitted, expected)) {
       return NextResponse.json(
-        { error: "Invalid local administrator passcode." },
+        { error: "Invalid administrator passcode." },
         { status: 401 }
       );
     }
@@ -130,7 +81,7 @@ export async function POST(request: NextRequest) {
       authenticated: true,
       admin: {
         userId: "00000000-0000-0000-0000-000000000001",
-        email: "local-admin@roadwatch.local",
+        email: "admin@roadwatch.local",
         role: "ADMIN",
         authProvider: "local_passcode",
       },
@@ -152,10 +103,6 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE() {
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseAuthServerClient();
-    await supabase?.auth.signOut();
-  }
   const response = NextResponse.json({ authenticated: false });
   response.cookies.delete(LOCAL_ADMIN_COOKIE_NAME);
   return response;

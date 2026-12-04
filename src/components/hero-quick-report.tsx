@@ -238,44 +238,44 @@ export function HeroQuickReport() {
     return (
       <div
         role="alert"
-        className="rounded-2xl border-2 border-red-400 bg-red-50 p-5 sm:p-6 text-[#111214] shadow-2xl space-y-4"
+        className="rounded-2xl border-2 border-red-400 bg-red-500/10 p-5 sm:p-6 text-white shadow-2xl space-y-4"
       >
         <div className="flex items-start gap-2.5">
           <AlertTriangle
-            className="h-5 w-5 text-red-700 shrink-0 mt-0.5"
+            className="h-5 w-5 text-red-300 shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-red-700">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-red-300">
               DATA DITOLAK · BUKAN MASALAH JALANAN
             </p>
-            <h2 className="text-lg font-semibold text-red-950">
+            <h2 className="text-lg font-semibold text-red-100">
               Photo Out of Road Context ({created.incidentNumber})
             </h2>
           </div>
         </div>
 
-        <p className="text-xs text-red-900 leading-relaxed">
+        <p className="text-xs text-red-200 leading-relaxed">
           {created.rejectionReason ||
             "AI Vision detected that the uploaded photograph does not depict road infrastructure or road damage."}
         </p>
 
         {created.observations && created.observations.length > 0 ? (
-          <ul className="list-disc pl-4 text-[11px] text-red-800 space-y-0.5">
+          <ul className="list-disc pl-4 text-[11px] text-red-200 space-y-0.5">
             {created.observations.slice(0, 3).map((obs, idx) => (
               <li key={idx}>{obs}</li>
             ))}
           </ul>
         ) : null}
 
-        <div className="rounded-xl border border-red-200 bg-white p-3 text-xs flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-medium text-red-900">
-            <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
+        <div className="rounded-xl border border-red-400/25 glass p-3 text-xs flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-medium text-red-200">
+            <Trash2 className="h-4 w-4 text-red-400" aria-hidden="true" />
             {purgedNotice
               ? "Submission & photo permanently deleted."
               : "Auto-deleting off-topic submission in:"}
           </span>
-          <span className="font-mono text-sm font-bold text-red-700 tabular-nums">
+          <span className="font-mono text-sm font-bold text-red-300 tabular-nums">
             {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
           </span>
         </div>
@@ -289,7 +289,7 @@ export function HeroQuickReport() {
             setPurgedNotice(false);
             setSecondsLeft(null);
           }}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#111214] px-5 text-xs font-semibold text-white hover:bg-[#e11d2e] cursor-pointer"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-white/10 px-5 text-xs font-semibold text-white hover:bg-[#ff5a5f] cursor-pointer"
         >
           Upload Valid Road Damage Photo
         </button>
@@ -299,22 +299,22 @@ export function HeroQuickReport() {
 
   if (created) {
     return (
-      <div className="rounded-2xl border border-emerald-400/30 bg-white p-5 sm:p-6 text-[#111214] shadow-2xl space-y-4">
+      <div className="rounded-2xl border border-emerald-400/30 glass p-5 sm:p-6 text-white shadow-2xl space-y-4">
         <div className="flex items-start gap-2.5">
           <CheckCircle2
-            className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5"
+            className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-700">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-300">
               PINNED TO OPENSTREETMAP REGISTRY
             </p>
             <h2 className="text-lg font-semibold">{created.incidentNumber}</h2>
           </div>
         </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs space-y-1">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+        <div className="rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs space-y-1">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
             PRIVATE ACCESS CODE (SAVE NOW)
           </p>
           <p className="font-mono text-sm font-bold break-all">
@@ -330,7 +330,7 @@ export function HeroQuickReport() {
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-xs font-semibold text-[#111214] hover:bg-zinc-100 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/20 glass px-4 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
           >
             {copied ? (
               <>
@@ -346,7 +346,7 @@ export function HeroQuickReport() {
           </button>
           <Link
             href={`/incidents/${created.incidentNumber}`}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#e11d2e] px-4 text-xs font-semibold text-white hover:bg-[#be1222]"
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 text-xs font-semibold text-white hover:bg-[#b31220]"
           >
             Escalate &amp; Track
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -361,7 +361,7 @@ export function HeroQuickReport() {
             setPreviewUrl(null);
             setRoadName("");
           }}
-          className="text-xs font-medium text-zinc-500 hover:text-[#111214] underline underline-offset-4 cursor-pointer"
+          className="text-xs font-medium text-slate-400 hover:text-white underline underline-offset-4 cursor-pointer"
         >
           Submit another hazard photo
         </button>
@@ -370,18 +370,18 @@ export function HeroQuickReport() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/15 bg-white p-5 sm:p-6 text-[#111214] shadow-2xl">
+    <div className="rounded-2xl border border-white/15 glass p-5 sm:p-6 text-white shadow-2xl">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#e11d2e]">
-            <span className="h-2 w-2 rounded-full bg-[#e11d2e] animate-pulse" />
+          <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#ff8a8d]">
+            <span className="h-2 w-2 rounded-full bg-[#ff5a5f] animate-pulse" />
             INSTANT FIELD UPLOAD
           </p>
           <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
             Drop Road Photo &amp; Pin Location
           </h2>
         </div>
-        <span className="rounded-full bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-semibold text-white">
+        <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-white">
           NO LOGIN
         </span>
       </div>
@@ -389,7 +389,7 @@ export function HeroQuickReport() {
       {error ? (
         <p
           role="alert"
-          className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+          className="mt-3 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs text-red-200"
         >
           {error}
         </p>
@@ -407,7 +407,7 @@ export function HeroQuickReport() {
         />
 
         {previewUrl ? (
-          <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
+          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-white/[0.06]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
@@ -427,15 +427,15 @@ export function HeroQuickReport() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="group relative flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-5 text-center hover:border-[#e11d2e] hover:bg-red-50/30 transition-colors cursor-pointer"
+            className="group relative flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-white/20 bg-white/[0.045] px-4 py-5 text-center hover:border-[#ff8a8d]/50 hover:bg-red-500/10 transition-colors cursor-pointer"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e11d2e] text-white group-hover:scale-105 transition-transform">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ff5a5f] text-white group-hover:scale-105 transition-transform">
               <Camera className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="text-sm font-semibold text-[#111214]">
+            <span className="text-sm font-semibold text-white">
               Tap to Capture or Upload Road Photo
             </span>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-slate-400">
               Instant AI damage triage + OpenStreetMap pin
             </span>
           </button>
@@ -447,9 +447,9 @@ export function HeroQuickReport() {
             type="button"
             onClick={handleDetectGps}
             disabled={locating}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 text-xs font-semibold text-[#111214] hover:bg-zinc-100 cursor-pointer shrink-0"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
-            <LocateFixed className="h-4 w-4 text-[#e11d2e]" aria-hidden="true" />
+            <LocateFixed className="h-4 w-4 text-[#ff8a8d]" aria-hidden="true" />
             {locating ? "Locating..." : "Detect GPS"}
           </button>
           <div className="relative flex-1">
@@ -472,7 +472,7 @@ export function HeroQuickReport() {
               onClick={handleOsmQuickSearch}
               disabled={searchingOsm}
               aria-label="Search OpenStreetMap street"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-600 hover:bg-zinc-100 cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-300 hover:bg-white/10 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -480,7 +480,7 @@ export function HeroQuickReport() {
         </div>
 
         {osmMatches.length > 1 ? (
-          <ul className="max-h-28 overflow-auto divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-zinc-50 text-[11px]">
+          <ul className="max-h-28 overflow-auto divide-y divide-white/10 rounded-xl border border-white/12 bg-white/[0.045] text-[11px]">
             {osmMatches.slice(0, 3).map((m, idx) => (
               <li key={idx}>
                 <button
@@ -492,7 +492,7 @@ export function HeroQuickReport() {
                     setGpsStatus(`OSM pinned: ${m.roadName || m.displayName}`);
                     setOsmMatches([]);
                   }}
-                  className="w-full px-3 py-1.5 text-left hover:bg-white cursor-pointer line-clamp-1"
+                  className="w-full px-3 py-1.5 text-left hover:bg-white/[0.08] cursor-pointer line-clamp-1"
                 >
                   {m.displayName}
                 </button>
@@ -523,7 +523,7 @@ export function HeroQuickReport() {
         </div>
 
         {gpsStatus ? (
-          <p role="status" className="text-[11px] font-medium text-emerald-800">
+          <p role="status" className="text-[11px] font-medium text-emerald-200">
             {gpsStatus}
           </p>
         ) : null}
@@ -532,14 +532,14 @@ export function HeroQuickReport() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#e11d2e] px-5 text-sm font-semibold text-white hover:bg-[#be1222] disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff5a5f] px-5 text-sm font-semibold text-white hover:bg-[#b31220] disabled:opacity-50 cursor-pointer"
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
             {submitting ? "Uploading & Triaging..." : "Publish Hazard Report"}
           </button>
           <Link
             href="/report"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-zinc-300 px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/20 px-4 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
             Full Map Picker
           </Link>

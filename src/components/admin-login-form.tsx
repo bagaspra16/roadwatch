@@ -2,21 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { Eye, EyeOff, KeyRound, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 export function AdminLoginForm({
-  supabaseConfigured,
-  localPasscodeEnabled,
+  passcodeConfigured,
 }: {
-  supabaseConfigured: boolean;
-  localPasscodeEnabled: boolean;
+  passcodeConfigured: boolean;
 }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [showPasscode, setShowPasscode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,18 +25,17 @@ export function AdminLoginForm({
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: supabaseConfigured ? email.trim() : undefined,
-          password,
-        }),
+        body: JSON.stringify({ passcode }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sign in failed.");
+      if (!res.ok) throw new Error(data.error || "Invalid passcode.");
       router.push("/admin");
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed signing in as administrator."
+        err instanceof Error
+          ? err.message
+          : "Failed verifying administrator passcode."
       );
     } finally {
       setLoading(false);
@@ -47,34 +43,30 @@ export function AdminLoginForm({
   }
 
   return (
-    <Card className="mx-auto max-w-md p-6 sm:p-8">
-      <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
+    <Card className="mx-auto w-full max-w-md rounded-3xl p-6 sm:p-8">
+      <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#ff8a8d]">
         <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-        AUTHORIZED OPERATORS ONLY
+        PASSCODE ACCESS ONLY
       </div>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#111214]">
-        ROADWATCH Admin Sign In
+      <h1 className="display-font mt-2 text-2xl sm:text-3xl tracking-tight text-white">
+        ROADWATCH Admin Access
       </h1>
-      <p className="mt-2 text-sm text-zinc-600">
-        Ordinary citizens do not need an account to report road damage. This
-        sign-in is strictly for authorized moderators and audit administrators.
+      <p className="mt-1.5 text-xs sm:text-sm text-slate-300">
+        Enter the administrator passcode to open the moderation, AI override,
+        and repair verification console.
       </p>
 
-      {!supabaseConfigured && !localPasscodeEnabled ? (
+      {!passcodeConfigured ? (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 space-y-1"
+          className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3.5 text-xs text-amber-100 space-y-1"
         >
           <p className="font-semibold">
-            Administrator authentication is not configured
+            Administrator passcode is not configured
           </p>
           <p>
-            Configure Supabase Authentication (<code>NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>,{" "}
-            <code>SUPABASE_SERVICE_ROLE_KEY</code>) and register your user in{" "}
-            <code>admin_users</code>, or set{" "}
-            <code>ROADWATCH_LOCAL_ADMIN_PASSCODE</code> in{" "}
-            <code>.env.local</code> for offline testing.
+            Set <code>ROADWATCH_LOCAL_ADMIN_PASSCODE</code> in{" "}
+            <code>.env.local</code> to enable passcode access.
           </p>
         </div>
       ) : null}
@@ -82,62 +74,40 @@ export function AdminLoginForm({
       {error ? (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+          className="mt-4 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-200"
         >
           {error}
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {supabaseConfigured ? (
-          <div>
-            <label
-              htmlFor="admin-email"
-              className="block text-sm font-medium text-[#111214] mb-1"
-            >
-              Administrator Email <span aria-hidden="true">*</span>
-            </label>
-            <input
-              id="admin-email"
-              type="email"
-              required
-              autoComplete="username"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="rw-input w-full px-3.5"
-            />
-          </div>
-        ) : null}
-
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
           <label
-            htmlFor="admin-password"
-            className="block text-sm font-medium text-[#111214] mb-1"
+            htmlFor="admin-passcode"
+            className="block text-xs sm:text-sm font-medium text-white mb-1.5"
           >
-            {supabaseConfigured ? "Password" : "Local Admin Passcode"}{" "}
-            <span aria-hidden="true">*</span>
+            Admin Passcode <span aria-hidden="true">*</span>
           </label>
           <div className="relative">
             <input
-              id="admin-password"
-              type={showPassword ? "text" : "password"}
+              id="admin-passcode"
+              type={showPasscode ? "text" : "password"}
               required
+              autoFocus
               autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="Enter admin passcode..."
               className="rw-input w-full px-3.5 pr-12"
             />
             <button
               type="button"
-              aria-pressed={showPassword}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-zinc-600 hover:bg-zinc-100"
+              aria-pressed={showPasscode}
+              aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+              onClick={() => setShowPasscode((prev) => !prev)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-300 hover:bg-white/10 cursor-pointer"
             >
-              {showPassword ? (
+              {showPasscode ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <Eye className="h-4 w-4" aria-hidden="true" />
@@ -149,10 +119,11 @@ export function AdminLoginForm({
         <Button
           type="submit"
           size="lg"
-          disabled={loading || (!supabaseConfigured && !localPasscodeEnabled)}
+          disabled={loading || !passcodeConfigured}
           className="w-full"
         >
-          {loading ? "Signing In..." : "Sign In to Admin Console"}
+          <KeyRound className="h-4 w-4" aria-hidden="true" />
+          {loading ? "Verifying Passcode..." : "Unlock Admin Console"}
         </Button>
       </form>
     </Card>

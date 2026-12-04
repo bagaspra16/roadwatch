@@ -42,10 +42,10 @@ async function AdminGate() {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+    <div className="app-shell">
       <Suspense
         fallback={
-          <div className="h-96 rounded-2xl border border-zinc-200 bg-white animate-pulse" />
+          <div className="flex-1 min-h-0 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
         }
       >
         <AdminGate />

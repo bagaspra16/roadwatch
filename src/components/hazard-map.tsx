@@ -84,6 +84,7 @@ export interface HazardMapProps {
   }) => void;
   heightClassName?: string;
   minHeightPx?: number;
+  fillHeight?: boolean;
   initialCenter?: [number, number]; // [lng, lat]
   initialZoom?: number;
   showSearch?: boolean;
@@ -99,6 +100,7 @@ export function HazardMap({
   onBoundsChange,
   heightClassName = "h-[480px]",
   minHeightPx = 420,
+  fillHeight = false,
   initialCenter = [106.8456, -6.2088],
   initialZoom = 12,
   showSearch = true,
@@ -529,9 +531,9 @@ export function HazardMap({
   }
 
   return (
-    <div className="space-y-3">
+    <div className={fillHeight ? "flex h-full min-h-0 flex-col gap-2.5" : "space-y-3"}>
       {showSearch ? (
-        <div className="relative">
+        <div className="relative shrink-0">
           <search>
             <div
               className="flex flex-col sm:flex-row gap-2"
@@ -543,7 +545,7 @@ export function HazardMap({
               <div className="relative flex-1">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 />
                 <input
                   id="map-geo-search"
@@ -557,14 +559,14 @@ export function HazardMap({
                     }
                   }}
                   placeholder="Search street, intersection, or city (OpenStreetMap)..."
-                  className="rw-input w-full pl-10 pr-4 text-sm"
+                  className="rw-input w-full pl-9 pr-3 text-xs sm:text-sm"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleGeoSearch}
                 disabled={searching}
-                className="min-h-[48px] rounded-xl bg-[#111214] px-5 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
+                className="min-h-[40px] rounded-xl border border-white/15 bg-white/10 px-4 text-xs sm:text-sm font-medium text-white hover:bg-white/20 disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {searching ? "Searching OSM..." : "Locate on OSM"}
               </button>
@@ -572,23 +574,29 @@ export function HazardMap({
           </search>
 
           {searchResults.length > 1 ? (
-            <ul className="mt-2 divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white shadow-lg text-xs">
+            <ul
+              className={
+                fillHeight
+                  ? "absolute inset-x-0 top-full z-30 mt-1.5 max-h-48 overflow-y-auto divide-y divide-white/10 rounded-xl border border-white/15 glass-strong shadow-2xl text-xs"
+                  : "mt-2 divide-y divide-white/10 rounded-xl border border-white/12 glass shadow-lg text-xs"
+              }
+            >
               {searchResults.map((cand, idx) => (
                 <li key={`${cand.latitude}-${cand.longitude}-${idx}`}>
                   <button
                     type="button"
                     onClick={() => handlePickSearchResult(cand)}
-                    className="flex w-full items-start gap-2 px-3.5 py-2.5 text-left hover:bg-zinc-50 cursor-pointer"
+                    className="flex w-full items-start gap-2 px-3.5 py-2.5 text-left hover:bg-white/[0.08] cursor-pointer"
                   >
                     <MapPin
-                      className="h-3.5 w-3.5 text-[#e11d2e] shrink-0 mt-0.5"
+                      className="h-3.5 w-3.5 text-[#ff8a8d] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
-                      <strong className="text-[#111214]">
+                      <strong className="text-white">
                         {cand.roadName || cand.municipality || "Location"}
                       </strong>
-                      <span className="block text-zinc-500 line-clamp-1">
+                      <span className="block text-slate-400 line-clamp-1">
                         {cand.displayName}
                       </span>
                     </span>
@@ -603,20 +611,24 @@ export function HazardMap({
       {searchError ? (
         <p
           role="status"
-          className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"
+          className="shrink-0 text-xs text-amber-200 bg-amber-300/10 border border-amber-300/25 rounded-xl px-3 py-2"
         >
           {searchError}
         </p>
       ) : null}
 
       <div
-        className="relative w-full overflow-hidden rounded-2xl border border-zinc-300 bg-[#e8eaed] shadow-inner"
-        style={{ minHeight: minHeightPx }}
+        className={
+          fillHeight
+            ? "relative flex-1 min-h-[180px] w-full overflow-hidden rounded-2xl border border-white/20 bg-[#0b1510] shadow-inner"
+            : "relative w-full overflow-hidden rounded-2xl border border-white/20 bg-[#0b1510] shadow-inner"
+        }
+        style={fillHeight ? undefined : { minHeight: minHeightPx }}
       >
         <div
           ref={containerRef}
-          className={`w-full ${heightClassName}`}
-          style={{ minHeight: minHeightPx }}
+          className={fillHeight ? "h-full w-full" : `w-full ${heightClassName}`}
+          style={fillHeight ? undefined : { minHeight: minHeightPx }}
           aria-label={
             mode === "picker"
               ? "Interactive OpenStreetMap location picker. Click to place hazard marker."
@@ -625,22 +637,22 @@ export function HazardMap({
         />
 
         {/* Pure OpenStreetMap Status Pill */}
-        <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-zinc-800 shadow-md backdrop-blur-sm">
-          <Globe className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+        <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/12 glass-strong px-3 py-1.5 text-[11px] font-medium text-slate-100 shadow-md backdrop-blur-sm">
+          <Globe className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
           <span>OpenStreetMap · Direct API</span>
         </div>
 
         {mode === "picker" && curatedLabel ? (
-          <div className="absolute bottom-3 left-3 z-10 max-w-md rounded-xl border border-zinc-200 bg-white/95 px-3.5 py-2 text-xs shadow-md backdrop-blur-sm">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-emerald-700">
+          <div className="absolute bottom-3 left-3 z-10 max-w-md rounded-xl border border-white/12 glass-strong px-3.5 py-2 text-xs shadow-md backdrop-blur-sm">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-emerald-300">
               CURATED FROM OPENSTREETMAP
               {curatedLabel.roadClass ? ` · ${curatedLabel.roadClass}` : ""}
             </p>
-            <p className="mt-0.5 font-medium text-[#111214] line-clamp-1">
+            <p className="mt-0.5 font-medium text-white line-clamp-1">
               {curatedLabel.roadName || curatedLabel.displayName}
             </p>
             {curatedLabel.municipality ? (
-              <p className="text-[11px] text-zinc-600">
+              <p className="text-[11px] text-slate-300">
                 {[curatedLabel.subDistrict, curatedLabel.municipality]
                   .filter(Boolean)
                   .join(", ")}
@@ -650,7 +662,7 @@ export function HazardMap({
         ) : null}
 
         {tileError ? (
-          <div className="absolute top-14 left-3 z-10 max-w-sm rounded-xl border border-amber-300 bg-amber-50/95 px-3 py-2 text-xs text-amber-900 shadow">
+          <div className="absolute top-14 left-3 z-10 max-w-sm rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs text-amber-200 shadow">
             <div className="flex items-center gap-1.5 font-semibold">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               OpenStreetMap tiles temporarily unreachable
@@ -662,7 +674,7 @@ export function HazardMap({
         ) : null}
 
         {mode === "view" ? (
-          <div className="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-2.5 rounded-full border border-zinc-200 bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-zinc-800 shadow-md backdrop-blur-sm">
+          <div className="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-2.5 rounded-full border border-white/12 glass-strong px-3.5 py-1.5 text-[11px] font-medium text-slate-100 shadow-md backdrop-blur-sm">
             {colorBy === "lifecycle" ? (
               <>
                 <span className="inline-flex items-center gap-1.5">
@@ -702,13 +714,13 @@ export function HazardMap({
         ) : null}
 
         {activeIncident && mode === "view" ? (
-          <div className="absolute bottom-3 right-3 z-10 w-[min(92vw,340px)] rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl">
+          <div className="absolute bottom-3 right-3 z-10 w-[min(92vw,340px)] rounded-2xl border border-white/12 glass p-4 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs font-semibold text-zinc-500">
+                <p className="font-mono text-xs font-semibold text-slate-400">
                   {activeIncident.incidentNumber}
                 </p>
-                <h3 className="text-sm font-semibold text-[#111214]">
+                <h3 className="text-sm font-semibold text-white">
                   {DAMAGE_CATEGORY_LABELS[activeIncident.damageType]}
                 </h3>
               </div>
@@ -716,28 +728,28 @@ export function HazardMap({
                 type="button"
                 onClick={() => setActiveIncident(null)}
                 aria-label="Close incident preview"
-                className="rounded-full px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 cursor-pointer"
+                className="rounded-full px-2 py-1 text-xs text-slate-400 hover:bg-white/10 cursor-pointer"
               >
                 Close
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-600 line-clamp-2">
+            <p className="mt-1 text-xs text-slate-300 line-clamp-2">
               {activeIncident.locationDescription ||
                 activeIncident.roadName ||
                 `${activeIncident.latitude.toFixed(5)}, ${activeIncident.longitude.toFixed(5)}`}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-medium">
                 {SEVERITY_LABELS[activeIncident.severity]}
               </span>
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium">
+              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-medium">
                 {STATUS_LABELS[activeIncident.status]}
               </span>
             </div>
             <div className="mt-3 flex items-center gap-2">
               <Link
                 href={`/incidents/${activeIncident.incidentNumber}`}
-                className="inline-flex flex-1 items-center justify-center rounded-full bg-[#111214] px-3 py-2 text-xs font-semibold text-white hover:bg-[#e11d2e]"
+                className="inline-flex flex-1 items-center justify-center rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-[#ff5a5f]"
               >
                 Inspect &amp; Track
               </Link>
@@ -748,7 +760,7 @@ export function HazardMap({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-zinc-300 px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.08]"
               >
                 Maps
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />

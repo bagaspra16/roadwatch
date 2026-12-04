@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   LocateFixed,
   MapPin,
   RefreshCw,
@@ -31,6 +32,7 @@ import {
   type IncidentStatus,
   type SeverityLevel,
 } from "@/lib/domain/types";
+import { cn } from "@/lib/utils";
 
 interface SubmissionReceipt {
   incidentNumber: string;
@@ -66,10 +68,6 @@ interface SubmissionReceipt {
   }>;
 }
 
-/**
- * Compresses large mobile camera photographs client-side (max 1600px) to respect
- * free-tier bandwidth/storage while keeping road surface detail crisp.
- */
 async function compressImageIfNeeded(file: File): Promise<File> {
   if (file.size <= 1.2 * 1024 * 1024) return file;
   try {
@@ -124,6 +122,9 @@ export function ReportForm() {
   const [copiedToken, setCopiedToken] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [purgedNotice, setPurgedNotice] = useState(false);
+  const [mobileStep, setMobileStep] = useState<"photo" | "location" | "details">(
+    "photo"
+  );
 
   useEffect(() => {
     if (!receipt?.autoRejected || !receipt.autoDeleteAt) return;
@@ -162,7 +163,7 @@ export function ReportForm() {
     setCoords(next);
     setManualLat(next.lat.toFixed(6));
     setManualLng(next.lng.toFixed(6));
-    setGeoStatus("Pin placed on map. Drag the red pin to refine if needed.");
+    setGeoStatus("Pin placed on map. Drag to refine if needed.");
   }
 
   function handleManualCoordBlur() {
@@ -182,13 +183,11 @@ export function ReportForm() {
 
   function handleDetectGps() {
     if (!navigator.geolocation) {
-      setGeoStatus(
-        "Geolocation is not supported by this browser. Click on the map or enter coordinates manually."
-      );
+      setGeoStatus("Geolocation unavailable. Click the map or enter coords.");
       return;
     }
     setLocating(true);
-    setGeoStatus("Requesting device GPS coordinates...");
+    setGeoStatus("Requesting device GPS...");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const next = {
@@ -199,14 +198,12 @@ export function ReportForm() {
         setManualLat(next.lat.toFixed(6));
         setManualLng(next.lng.toFixed(6));
         setGeoStatus(
-          `GPS location captured (±${Math.round(pos.coords.accuracy)}m). Adjust the pin on the map if needed.`
+          `GPS locked (±${Math.round(pos.coords.accuracy)}m). Adjust pin if needed.`
         );
         setLocating(false);
       },
       () => {
-        setGeoStatus(
-          "GPS permission denied or unavailable. No problem—search or click directly on the map to mark the hazard."
-        );
+        setGeoStatus("GPS denied. Click directly on the map or search OSM.");
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -219,6 +216,7 @@ export function ReportForm() {
 
     if (!imageFile) {
       setErrorMessage("Please take or upload a photograph of the road damage.");
+      setMobileStep("photo");
       fileInputRef.current?.focus();
       return;
     }
@@ -231,8 +229,9 @@ export function ReportForm() {
       (lat === 0 && lng === 0)
     ) {
       setErrorMessage(
-        "Please set the hazard location using GPS, clicking the map, or entering valid coordinates."
+        "Set the hazard location using GPS, the map, or valid coordinates."
       );
+      setMobileStep("location");
       return;
     }
 
@@ -305,256 +304,253 @@ export function ReportForm() {
 
   if (receipt?.autoRejected) {
     return (
-      <Card
-        role="alert"
-        className="border-2 border-red-400 bg-red-50 p-6 sm:p-8 space-y-5"
-      >
-        <div className="flex items-start gap-3">
-          <AlertTriangle
-            className="h-6 w-6 text-red-700 shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-red-700">
-              DATA DITOLAK · BUKAN MASALAH JALANAN
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold text-red-950">
-              Submission Rejected — Off-Topic Image ({receipt.incidentNumber})
-            </h2>
-            <p className="mt-1 text-sm text-red-900">
-              {receipt.rejectionReason ||
-                "AI Vision detected that this photograph is unrelated to road infrastructure or road damage."}
-            </p>
-          </div>
-        </div>
-
-        {receipt.aiAssessment.observations.length > 0 ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-950">
-            <p className="font-semibold">AI Observations</p>
-            <ul className="mt-1 list-disc pl-5 space-y-1 text-xs">
-              {receipt.aiAssessment.observations.map((obs, idx) => (
-                <li key={idx}>{obs}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        <div className="rounded-2xl border border-red-300 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-sm font-medium text-red-950">
-            <Trash2 className="h-4 w-4 text-red-600" aria-hidden="true" />
-            {purgedNotice
-              ? "This rejected submission and its uploaded photograph have been permanently deleted."
-              : "This submission will be permanently deleted automatically in:"}
-          </span>
-          <span className="font-mono text-lg font-bold text-red-700 tabular-nums">
-            {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
-          </span>
-        </div>
-
-        <Button
-          type="button"
-          variant="default"
-          onClick={() => {
-            setReceipt(null);
-            setImageFile(null);
-            setPreviewUrl(null);
-            setPurgedNotice(false);
-            setSecondsLeft(null);
-          }}
+      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+        <Card
+          role="alert"
+          className="w-full max-w-2xl border-2 border-red-400 bg-red-500/10 p-5 sm:p-6 space-y-4"
         >
-          Upload a Valid Road Damage Photo
-        </Button>
-      </Card>
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="h-6 w-6 text-red-300 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-widest text-red-300">
+                DATA DITOLAK · BUKAN MASALAH JALANAN
+              </p>
+              <h2 className="mt-1 text-xl font-semibold text-red-100">
+                Submission Rejected — Off-Topic Image ({receipt.incidentNumber})
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-red-200">
+                {receipt.rejectionReason ||
+                  "AI Vision detected that this photograph is unrelated to road infrastructure or road damage."}
+              </p>
+            </div>
+          </div>
+
+          {receipt.aiAssessment.observations.length > 0 ? (
+            <div className="rounded-xl border border-red-400/25 glass p-3 text-xs text-red-100">
+              <p className="font-semibold">AI Observations</p>
+              <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                {receipt.aiAssessment.observations.slice(0, 3).map((obs, idx) => (
+                  <li key={idx}>{obs}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="rounded-xl border border-red-400/30 glass p-3.5 flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-red-100">
+              <Trash2 className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+              {purgedNotice
+                ? "Rejected submission and photo permanently deleted."
+                : "Auto-deleting off-topic submission in:"}
+            </span>
+            <span className="font-mono text-base font-bold text-red-300 tabular-nums shrink-0">
+              {purgedNotice ? "DELETED" : `${secondsLeft ?? 60}s`}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="default"
+            onClick={() => {
+              setReceipt(null);
+              setImageFile(null);
+              setPreviewUrl(null);
+              setPurgedNotice(false);
+              setSecondsLeft(null);
+            }}
+          >
+            Upload a Valid Road Damage Photo
+          </Button>
+        </Card>
+      </div>
     );
   }
 
   if (receipt) {
     return (
-      <div className="space-y-6">
-        <Card className="border-emerald-300 bg-emerald-50/60 p-6 sm:p-8">
-          <div className="flex items-start gap-3">
-            <CheckCircle2
-              className="h-6 w-6 text-emerald-700 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-emerald-800">
-                REPORT PERSISTED
-              </p>
-              <h2 className="mt-1 text-2xl font-semibold text-[#111214]">
-                Incident {receipt.incidentNumber} recorded
-              </h2>
-              <p className="mt-1 text-sm text-zinc-700">
-                Your anonymous report has been saved to the public ROADWATCH
-                registry. Save your private access code below before leaving
-                this page.
-              </p>
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+        <Card className="lg:col-span-7 min-h-0 flex flex-col justify-between border-emerald-300/30 bg-emerald-400/10 p-5 rounded-2xl">
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle2
+                className="h-6 w-6 text-emerald-300 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-widest text-emerald-200">
+                  REPORT PERSISTED TO REGISTRY
+                </p>
+                <h2 className="mt-0.5 text-xl sm:text-2xl font-semibold text-white">
+                  Incident {receipt.incidentNumber} recorded
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-slate-200">
+                  Save your private access code below before leaving. No account
+                  or email is stored to recover it.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/12 glass p-3.5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                  INCIDENT ID
+                </p>
+                <p className="mt-1 font-mono text-lg font-bold text-white">
+                  {receipt.incidentNumber}
+                </p>
+              </div>
+              <div className="rounded-xl border border-red-400/25 glass p-3.5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-red-300">
+                  PRIVATE ACCESS CODE (SHOWN ONCE)
+                </p>
+                <p className="mt-1 font-mono text-sm sm:text-base font-bold break-all text-white">
+                  {receipt.privateAccessToken}
+                </p>
+              </div>
+            </div>
+
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-2.5 text-xs text-amber-100"
+            >
+              <strong>Important:</strong> ROADWATCH stores only a cryptographic
+              hash of this code. Use your Incident ID + code at{" "}
+              <code className="font-mono">/track</code> to escalate or audit.
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-zinc-200 bg-white p-4">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">
-                INCIDENT ID
-              </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[#111214]">
-                {receipt.incidentNumber}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-red-200 bg-white p-4">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-red-700">
-                PRIVATE ACCESS CODE (SHOWN ONCE)
-              </p>
-              <p className="mt-1 font-mono text-lg font-bold break-all text-[#111214]">
-                {receipt.privateAccessToken}
-              </p>
-            </div>
-          </div>
-
-          <div
-            role="alert"
-            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
-          >
-            <strong>Important:</strong> ROADWATCH stores only a cryptographic
-            hash of this code and requires no account. Losing this access code
-            may prevent you from accessing private report-management actions.
-          </div>
-
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button type="button" onClick={handleCopyToken}>
+          <div className="pt-4 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={handleCopyToken}>
               {copiedToken ? (
                 <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   Code Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                  Copy Access Code
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy Code
                 </>
               )}
             </Button>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={handleDownloadReceipt}
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download Receipt (.txt)
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Receipt (.txt)
             </Button>
             <Link
               href={`/incidents/${receipt.incidentNumber}`}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#e11d2e] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#be1222]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#b31220]"
             >
-              View Public Incident &amp; Prepare SP4N-LAPOR!
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              View Public Incident &amp; SP4N-LAPOR!
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </Card>
 
-        {receipt.nearbyDuplicates.length > 0 ? (
-          <Card className="border-amber-300 bg-amber-50/70 p-6">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle
-                className="h-5 w-5 text-amber-700 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <h3 className="text-base font-semibold text-[#111214]">
-                  Possible nearby existing reports detected
-                </h3>
-                <p className="mt-1 text-sm text-zinc-700">
-                  Your report was saved safely and was not deleted. You may also
-                  confirm one of these nearby incidents:
-                </p>
-                <ul className="mt-3 space-y-2">
-                  {receipt.nearbyDuplicates.map((dup) => (
-                    <li
-                      key={dup.incidentNumber}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-sm"
-                    >
-                      <div>
-                        <span className="font-mono font-semibold">
-                          {dup.incidentNumber}
-                        </span>{" "}
-                        · {DAMAGE_CATEGORY_LABELS[dup.damageType]} ·{" "}
-                        {dup.distanceMeters}m away
-                      </div>
-                      <Link
-                        href={`/incidents/${dup.incidentNumber}`}
-                        className="text-xs font-semibold text-[#e11d2e] underline underline-offset-4"
-                      >
-                        Inspect &amp; Confirm
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+        <div className="lg:col-span-5 min-h-0 flex flex-col gap-3 overflow-hidden">
+          <Card className="rw-scroll-panel flex-1 p-5 rounded-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
+                AI VISION TRIAGE
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <StatusBadge status={receipt.incident.status} className="text-[10px]" />
+                <SeverityBadge severity={receipt.incident.severity} className="text-[10px]" />
+                <CategoryBadge category={receipt.incident.damageType} className="text-[10px]" />
               </div>
             </div>
+            <h3 className="mt-2 text-base font-semibold text-white">
+              {receipt.aiAssessment.processingStatus === "COMPLETED"
+                ? "Automated Visual Assessment Complete"
+                : "Saved in Pending Review State"}
+            </h3>
+
+            {receipt.aiAssessment.processingStatus === "COMPLETED" ? (
+              <div className="mt-3 space-y-2.5 text-xs text-slate-200">
+                <p className="font-mono text-[11px] text-slate-400">
+                  Model: {receipt.aiAssessment.modelIdentifier} · Confidence:{" "}
+                  {receipt.aiAssessment.confidence !== null
+                    ? `${Math.round(receipt.aiAssessment.confidence * 100)}%`
+                    : "N/A"}
+                </p>
+                <div>
+                  <p className="font-semibold text-white">Observations</p>
+                  <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                    {receipt.aiAssessment.observations.map((obs, idx) => (
+                      <li key={idx}>{obs}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Limitations</p>
+                  <ul className="mt-1 list-disc pl-4 space-y-0.5 text-slate-300">
+                    {receipt.aiAssessment.limitations.map((lim, idx) => (
+                      <li key={idx}>{lim}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-slate-300">
+                {receipt.aiAssessment.errorMessage ||
+                  "AI analysis unavailable; your incident and photo are safely stored."}
+              </p>
+            )}
           </Card>
-        ) : null}
 
-        <Card className="p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-                AI VISION TRIAGE STATUS
-              </p>
-              <h3 className="mt-1 text-lg font-semibold text-[#111214]">
-                {receipt.aiAssessment.processingStatus === "COMPLETED"
-                  ? "Automated Visual Assessment Complete"
-                  : "Saved in Pending Review State"}
-              </h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <StatusBadge status={receipt.incident.status} />
-              <SeverityBadge severity={receipt.incident.severity} />
-              <CategoryBadge category={receipt.incident.damageType} />
-            </div>
-          </div>
-
-          {receipt.aiAssessment.processingStatus === "COMPLETED" ? (
-            <div className="mt-4 space-y-3 text-sm text-zinc-700">
-              <p className="text-xs font-mono text-zinc-500">
-                Model: {receipt.aiAssessment.modelIdentifier} · Model-reported
-                confidence:{" "}
-                {receipt.aiAssessment.confidence !== null
-                  ? `${Math.round(receipt.aiAssessment.confidence * 100)}%`
-                  : "N/A"}
-              </p>
-              <div>
-                <p className="font-semibold text-[#111214]">Observations</p>
-                <ul className="mt-1 list-disc pl-5 space-y-1">
-                  {receipt.aiAssessment.observations.map((obs, idx) => (
-                    <li key={idx}>{obs}</li>
-                  ))}
-                </ul>
+          {receipt.nearbyDuplicates.length > 0 ? (
+            <Card className="shrink-0 border-amber-300/30 bg-amber-300/10 p-4 rounded-2xl">
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="h-4 w-4 text-amber-300 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-xs font-semibold text-white">
+                    Nearby existing reports detected
+                  </h3>
+                  <ul className="mt-1.5 space-y-1">
+                    {receipt.nearbyDuplicates.slice(0, 2).map((dup) => (
+                      <li
+                        key={dup.incidentNumber}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-mono text-slate-200 truncate">
+                          {dup.incidentNumber} · {dup.distanceMeters}m
+                        </span>
+                        <Link
+                          href={`/incidents/${dup.incidentNumber}`}
+                          className="font-semibold text-[#ff8a8d] underline shrink-0"
+                        >
+                          Inspect
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <div>
-                <p className="font-semibold text-[#111214]">
-                  Limitations &amp; Disclaimers
-                </p>
-                <ul className="mt-1 list-disc pl-5 space-y-1 text-zinc-600">
-                  {receipt.aiAssessment.limitations.map((lim, idx) => (
-                    <li key={idx}>{lim}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-zinc-700">
-              {receipt.aiAssessment.errorMessage ||
-                "AI analysis was unavailable or unconfigured; your incident and photograph remain safely preserved in the public registry."}
-            </p>
-          )}
-        </Card>
+            </Card>
+          ) : null}
+        </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      {/* Honeypot against automated spam */}
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-1 min-h-0 flex-col gap-2.5 overflow-hidden"
+      noValidate
+    >
+      {/* Honeypot */}
       <div aria-hidden="true" className="hidden">
         <label htmlFor="website-hp">Leave blank</label>
         <input
@@ -571,329 +567,371 @@ export function ReportForm() {
       {errorMessage ? (
         <div
           role="alert"
-          className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+          className="shrink-0 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-200"
         >
           <strong>Unable to submit:</strong> {errorMessage}
         </div>
       ) : null}
 
-      {/* Step 1: Photograph */}
-      <Card className="p-5 sm:p-7">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
-              STEP 01 · REQUIRED
-            </p>
-            <h2 className="mt-1 text-xl font-semibold text-[#111214]">
-              Photograph the road damage
-            </h2>
-          </div>
-          {imageFile ? (
-            <Button
+      {/* Mobile Step Switcher (< lg) */}
+      <div className="shrink-0 flex lg:hidden items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] p-1">
+        {(
+          [
+            { key: "photo", label: "01 Photo", icon: Camera },
+            { key: "location", label: "02 Location", icon: MapPin },
+            { key: "details", label: "03 Context", icon: FileText },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = mobileStep === tab.key;
+          return (
+            <button
+              key={tab.key}
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => setMobileStep(tab.key)}
+              aria-pressed={active}
+              className={cn(
+                "flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium cursor-pointer",
+                active ? "bg-white text-[#07100c]" : "text-slate-300"
+              )}
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Replace Photo
-            </Button>
-          ) : null}
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Compact 12-Col Split Workspace */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+        {/* Left Column: Step 1 (Photo) + Step 3 (Context & Submit) */}
+        <div
+          className={cn(
+            "lg:col-span-5 min-h-0 flex-col gap-3 overflow-hidden",
+            mobileStep === "location" ? "hidden lg:flex" : "flex"
+          )}
+        >
+          {/* Step 1: Photo */}
+          <Card
+            className={cn(
+              "shrink-0 rounded-2xl p-3.5 sm:p-4",
+              mobileStep === "details" ? "hidden lg:block" : "block"
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
+                  STEP 01 · REQUIRED PHOTOGRAPH
+                </p>
+                <h2 className="text-sm font-semibold text-white">
+                  Road Damage Evidence
+                </h2>
+              </div>
+              {imageFile ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[32px] px-3 text-[11px]"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  Replace
+                </Button>
+              ) : null}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              id="damage-photo"
+              name="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              onChange={handleFileSelect}
+              className="visually-hidden"
+            />
+
+            {previewUrl ? (
+              <div className="mt-2.5 overflow-hidden rounded-xl border border-white/12 bg-black/30">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt="Preview of selected road damage photograph"
+                  className="h-28 sm:h-32 w-full object-cover"
+                />
+                <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-300 border-t border-white/10">
+                  <span className="truncate">{imageFile?.name}</span>
+                  <span className="font-mono shrink-0 ml-2">
+                    {imageFile ? `${(imageFile.size / 1024).toFixed(0)} KB` : ""}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-2.5 flex w-full items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/20 bg-white/[0.045] px-4 py-5 text-left hover:border-white/35 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="block text-sm font-semibold text-white">
+                    Take Photo or Choose Image
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    JPEG, PNG, WebP · Auto-compressed · Avoid faces/plates
+                  </span>
+                </div>
+              </button>
+            )}
+          </Card>
+
+          {/* Step 3: Optional Context + Submit */}
+          <Card
+            className={cn(
+              "flex-1 min-h-0 flex-col justify-between rounded-2xl p-3.5 sm:p-4 overflow-hidden",
+              mobileStep === "photo" ? "hidden lg:flex" : "flex"
+            )}
+          >
+            <div className="rw-scroll-panel flex-1 space-y-2.5 pr-1">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                  STEP 03 · STREET CONTEXT (OPTIONAL)
+                </p>
+                <h2 className="text-sm font-semibold text-white">
+                  Describe Road &amp; Hazard Impact
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label
+                    htmlFor="road-name"
+                    className="block text-[11px] font-medium text-slate-300 mb-1"
+                  >
+                    Road / Street Name
+                  </label>
+                  <input
+                    id="road-name"
+                    name="roadName"
+                    type="text"
+                    maxLength={160}
+                    value={roadName}
+                    onChange={(e) => setRoadName(e.target.value)}
+                    placeholder="Jl. Sudirman KM 4"
+                    className="rw-input w-full px-3 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="municipality"
+                    className="block text-[11px] font-medium text-slate-300 mb-1"
+                  >
+                    City / District
+                  </label>
+                  <input
+                    id="municipality"
+                    name="municipality"
+                    type="text"
+                    maxLength={160}
+                    value={municipality}
+                    onChange={(e) => setMunicipality(e.target.value)}
+                    placeholder="Jakarta Selatan"
+                    className="rw-input w-full px-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label
+                    htmlFor="location-desc"
+                    className="block text-[11px] font-medium text-slate-300 mb-1"
+                  >
+                    Landmark / Lane
+                  </label>
+                  <input
+                    id="location-desc"
+                    name="locationDescription"
+                    type="text"
+                    maxLength={300}
+                    value={locationDescription}
+                    onChange={(e) => setLocationDescription(e.target.value)}
+                    placeholder="Northbound slow lane..."
+                    className="rw-input w-full px-3 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="damage-category"
+                    className="block text-[11px] font-medium text-slate-300 mb-1"
+                  >
+                    Damage Category
+                  </label>
+                  <select
+                    id="damage-category"
+                    name="reporterDamageType"
+                    value={reporterDamageType}
+                    onChange={(e) => setReporterDamageType(e.target.value)}
+                    className="rw-select w-full px-2.5 text-xs"
+                  >
+                    <option value="">Let AI / Reviewers classify</option>
+                    {DAMAGE_CATEGORIES.filter((c) => c !== "UNVERIFIABLE").map(
+                      (cat) => (
+                        <option key={cat} value={cat}>
+                          {DAMAGE_CATEGORY_LABELS[cat]}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="incident-desc"
+                  className="block text-[11px] font-medium text-slate-300 mb-1"
+                >
+                  Hazard Description
+                </label>
+                <textarea
+                  id="incident-desc"
+                  name="description"
+                  rows={2}
+                  maxLength={1500}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Hazard size, water pooling, or motorcyclist safety risks..."
+                  className="rw-textarea min-h-[60px] w-full p-2.5 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="shrink-0 mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-400 leading-snug">
+                Public infrastructure record · Zero identity stored.
+              </p>
+              <Button
+                type="submit"
+                variant="danger"
+                size="sm"
+                disabled={submitting}
+                className="shrink-0 min-h-[40px] px-4"
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {submitting ? "Submitting..." : "Submit Report"}
+              </Button>
+            </div>
+          </Card>
         </div>
 
-        <p id="photo-hint" className="mt-2 text-sm text-zinc-600">
-          Take a clear photo directly from the street or upload an existing
-          JPEG, PNG, or WebP image (max 10 MB). Avoid capturing faces or license
-          plates when possible.
-        </p>
+        {/* Right Column: Step 2 (Map Location Picker + Coordinates) */}
+        <Card
+          className={cn(
+            "lg:col-span-7 min-h-0 flex-col gap-2.5 rounded-2xl p-3.5 sm:p-4 overflow-hidden",
+            mobileStep === "location" ? "flex h-full" : "hidden lg:flex"
+          )}
+        >
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
+                STEP 02 · REQUIRED LOCATION
+              </p>
+              <h2 className="text-sm font-semibold text-white truncate">
+                Pin Exact Location on OpenStreetMap
+              </h2>
+            </div>
 
-        <input
-          ref={fileInputRef}
-          id="damage-photo"
-          name="image"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          aria-describedby="photo-hint"
-          onChange={handleFileSelect}
-          className="visually-hidden"
-        />
-
-        {previewUrl ? (
-          <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewUrl}
-              alt="Preview of selected road damage photograph"
-              className="max-h-[360px] w-full object-contain bg-zinc-950/5"
-            />
-            <div className="px-4 py-2.5 bg-white border-t border-zinc-200 text-xs text-zinc-600 flex items-center justify-between">
-              <span>{imageFile?.name}</span>
-              <span>
-                {imageFile
-                  ? `${(imageFile.size / 1024).toFixed(0)} KB`
-                  : ""}
-              </span>
+            <div className="flex items-center gap-2">
+              {geoStatus ? (
+                <span
+                  role="status"
+                  className="hidden sm:inline-block max-w-[240px] truncate rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] text-emerald-200"
+                >
+                  {geoStatus}
+                </span>
+              ) : null}
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                className="min-h-[36px] px-3 text-xs"
+                onClick={handleDetectGps}
+                disabled={locating}
+              >
+                <LocateFixed className="h-3.5 w-3.5 text-[#ff8a8d]" aria-hidden="true" />
+                {locating ? "Locating..." : "Use Device GPS"}
+              </Button>
             </div>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-4 flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50/70 px-6 py-10 text-center hover:border-[#111214] hover:bg-zinc-100/70 transition-colors cursor-pointer"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#111214] text-white">
-              <Camera className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-sm font-semibold text-[#111214]">
-              Tap to Take Photo or Choose Image
-            </span>
-            <span className="text-xs text-zinc-500">
-              JPEG, PNG, WebP · Compressed automatically on mobile
-            </span>
-          </button>
-        )}
-      </Card>
 
-      {/* Step 2: Geographic Location */}
-      <Card className="p-5 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
-              STEP 02 · REQUIRED
-            </p>
-            <h2 className="mt-1 text-xl font-semibold text-[#111214]">
-              Pin the exact hazard location
-            </h2>
-          </div>
-
-          <Button
-            type="button"
-            variant="default"
-            onClick={handleDetectGps}
-            disabled={locating}
-          >
-            <LocateFixed className="h-4 w-4" aria-hidden="true" />
-            {locating ? "Detecting GPS..." : "Use My Device GPS"}
-          </Button>
-        </div>
-
-        <p className="mt-2 text-sm text-zinc-600">
-          GPS permission is optional. You can search a street name, click
-          anywhere on the map to drop or drag the marker, or enter coordinates
-          directly.
-        </p>
-
-        {geoStatus ? (
-          <p
-            role="status"
-            className="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs text-zinc-700"
-          >
-            {geoStatus}
-          </p>
-        ) : null}
-
-        <div className="mt-4">
-          <HazardMap
-            mode="picker"
-            selectedLocation={coords}
-            onSelectLocation={handleSelectMapCoords}
-            onOsmCurated={(osm) => {
-              if (!roadName && osm.roadName) setRoadName(osm.roadName);
-              if (!municipality && osm.municipality)
-                setMunicipality(osm.municipality);
-              if (!locationDescription && osm.subDistrict) {
-                setLocationDescription(
-                  [osm.roadName, osm.subDistrict].filter(Boolean).join(" — ")
-                );
-              }
-            }}
-            heightClassName="h-[340px]"
-          />
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="lat-input"
-              className="block text-sm font-medium text-[#111214]"
-            >
-              Latitude <span aria-hidden="true">*</span>
-            </label>
-            <span id="lat-hint" className="block text-xs text-zinc-500 mb-1">
-              Decimal degrees (-90 to 90), e.g. -6.208800
-            </span>
-            <input
-              id="lat-input"
-              name="latitude"
-              type="text"
-              inputMode="decimal"
-              required
-              aria-describedby="lat-hint"
-              value={manualLat}
-              onChange={(e) => setManualLat(e.target.value)}
-              onBlur={handleManualCoordBlur}
-              placeholder="-6.208800"
-              className="rw-input w-full px-3.5 font-mono text-sm"
+          <div className="flex-1 min-h-0">
+            <HazardMap
+              mode="picker"
+              selectedLocation={coords}
+              onSelectLocation={handleSelectMapCoords}
+              onOsmCurated={(osm) => {
+                if (!roadName && osm.roadName) setRoadName(osm.roadName);
+                if (!municipality && osm.municipality)
+                  setMunicipality(osm.municipality);
+                if (!locationDescription && osm.subDistrict) {
+                  setLocationDescription(
+                    [osm.roadName, osm.subDistrict].filter(Boolean).join(" — ")
+                  );
+                }
+              }}
+              fillHeight
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="lng-input"
-              className="block text-sm font-medium text-[#111214]"
-            >
-              Longitude <span aria-hidden="true">*</span>
-            </label>
-            <span id="lng-hint" className="block text-xs text-zinc-500 mb-1">
-              Decimal degrees (-180 to 180), e.g. 106.845600
-            </span>
-            <input
-              id="lng-input"
-              name="longitude"
-              type="text"
-              inputMode="decimal"
-              required
-              aria-describedby="lng-hint"
-              value={manualLng}
-              onChange={(e) => setManualLng(e.target.value)}
-              onBlur={handleManualCoordBlur}
-              placeholder="106.845600"
-              className="rw-input w-full px-3.5 font-mono text-sm"
-            />
+          <div className="shrink-0 grid grid-cols-2 gap-2.5">
+            <div>
+              <label
+                htmlFor="lat-input"
+                className="block text-[11px] font-medium text-slate-300 mb-1"
+              >
+                Latitude <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="lat-input"
+                name="latitude"
+                type="text"
+                inputMode="decimal"
+                required
+                value={manualLat}
+                onChange={(e) => setManualLat(e.target.value)}
+                onBlur={handleManualCoordBlur}
+                placeholder="-6.208800"
+                className="rw-input min-h-[36px] w-full px-3 font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="lng-input"
+                className="block text-[11px] font-medium text-slate-300 mb-1"
+              >
+                Longitude <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="lng-input"
+                name="longitude"
+                type="text"
+                inputMode="decimal"
+                required
+                value={manualLng}
+                onChange={(e) => setManualLng(e.target.value)}
+                onBlur={handleManualCoordBlur}
+                placeholder="106.845600"
+                className="rw-input min-h-[36px] w-full px-3 font-mono text-xs"
+              />
+            </div>
           </div>
-        </div>
-      </Card>
-
-      {/* Step 3: Optional Context */}
-      <Card className="p-5 sm:p-7">
-        <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-          STEP 03 · OPTIONAL CONTEXT
-        </p>
-        <h2 className="mt-1 text-xl font-semibold text-[#111214]">
-          Add street context (optional)
-        </h2>
-
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="road-name"
-              className="block text-sm font-medium text-[#111214] mb-1"
-            >
-              Road / Street Name
-            </label>
-            <input
-              id="road-name"
-              name="roadName"
-              type="text"
-              maxLength={160}
-              value={roadName}
-              onChange={(e) => setRoadName(e.target.value)}
-              placeholder="e.g., Jl. Sudirman KM 4"
-              className="rw-input w-full px-3.5"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="municipality"
-              className="block text-sm font-medium text-[#111214] mb-1"
-            >
-              City / Regency / District
-            </label>
-            <input
-              id="municipality"
-              name="municipality"
-              type="text"
-              maxLength={160}
-              value={municipality}
-              onChange={(e) => setMunicipality(e.target.value)}
-              placeholder="e.g., Jakarta Selatan"
-              className="rw-input w-full px-3.5"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <label
-            htmlFor="location-desc"
-            className="block text-sm font-medium text-[#111214] mb-1"
-          >
-            Landmark / Lane Details
-          </label>
-          <input
-            id="location-desc"
-            name="locationDescription"
-            type="text"
-            maxLength={300}
-            value={locationDescription}
-            onChange={(e) => setLocationDescription(e.target.value)}
-            placeholder="e.g., Northbound slow lane in front of Bus Stop Halte X"
-            className="rw-input w-full px-3.5"
-          />
-        </div>
-
-        <div className="mt-4">
-          <label
-            htmlFor="damage-category"
-            className="block text-sm font-medium text-[#111214] mb-1"
-          >
-            Damage Category (optional — AI will also inspect the photo)
-          </label>
-          <select
-            id="damage-category"
-            name="reporterDamageType"
-            value={reporterDamageType}
-            onChange={(e) => setReporterDamageType(e.target.value)}
-            className="rw-select w-full px-3.5"
-          >
-            <option value="">Let AI / Reviewers classify</option>
-            {DAMAGE_CATEGORIES.filter((c) => c !== "UNVERIFIABLE").map(
-              (cat) => (
-                <option key={cat} value={cat}>
-                  {DAMAGE_CATEGORY_LABELS[cat]}
-                </option>
-              )
-            )}
-          </select>
-        </div>
-
-        <div className="mt-4">
-          <label
-            htmlFor="incident-desc"
-            className="block text-sm font-medium text-[#111214] mb-1"
-          >
-            Hazard Description
-          </label>
-          <textarea
-            id="incident-desc"
-            name="description"
-            rows={3}
-            maxLength={1500}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe hazard size, traffic impact, water pooling, or safety risks for motorcyclists/cyclists..."
-            className="rw-textarea w-full p-3.5"
-          />
-        </div>
-      </Card>
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5">
-        <p className="text-xs text-zinc-600 max-w-xl leading-relaxed">
-          By submitting, you confirm this photograph is published publicly to
-          document road infrastructure conditions. No account or personal
-          identity is collected.
-        </p>
-        <Button
-          type="submit"
-          variant="danger"
-          size="lg"
-          disabled={submitting}
-          className="shrink-0"
-        >
-          <MapPin className="h-4 w-4" aria-hidden="true" />
-          {submitting ? "Submitting & Analyzing..." : "Submit Anonymous Report"}
-        </Button>
+        </Card>
       </div>
     </form>
   );

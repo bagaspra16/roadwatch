@@ -47,10 +47,10 @@ export default function TrackPage({
   searchParams: Promise<{ incident?: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+    <div className="app-shell">
       <Suspense
         fallback={
-          <div className="mx-auto max-w-xl h-80 rounded-2xl border border-zinc-200 bg-white animate-pulse" />
+          <div className="m-auto h-72 w-full max-w-xl animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
         }
       >
         <TrackLoader searchParams={searchParams} />

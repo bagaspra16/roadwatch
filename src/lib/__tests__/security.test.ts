@@ -4,8 +4,10 @@ import {
   generateIncidentNumber,
   generatePrivateAccessToken,
   hashAccessToken,
+  signLocalAdminSession,
   signReporterSession,
   verifyAccessTokenHash,
+  verifyLocalAdminSession,
   verifyReporterSession,
 } from "@/lib/security/tokens";
 import { detectImageMimeFromMagicBytes } from "@/lib/security/upload";
@@ -36,6 +38,17 @@ describe("Security: Tokens & Reporter Sessions", () => {
 
     const tampered = `x${signed.slice(1)}`;
     expect(verifyReporterSession(tampered)).toBeNull();
+  });
+
+  it("signs and verifies admin passcode sessions while rejecting tampered or expired tokens", () => {
+    const valid = signLocalAdminSession(Date.now() + 60_000);
+    expect(verifyLocalAdminSession(valid)).toBe(true);
+
+    const tampered = `x${valid.slice(1)}`;
+    expect(verifyLocalAdminSession(tampered)).toBe(false);
+
+    const expired = signLocalAdminSession(Date.now() - 1_000);
+    expect(verifyLocalAdminSession(expired)).toBe(false);
   });
 
   it("enforces sliding-window rate limits", () => {

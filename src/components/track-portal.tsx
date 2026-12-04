@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Lock, LogOut } from "lucide-react";
+import { KeyRound, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { IncidentWorkspace } from "@/components/incident-workspace";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -59,20 +59,29 @@ export function TrackPortal({
 
   if (bundle) {
     return (
-      <div className="space-y-6">
-        <Card className="p-4 sm:p-5 border-emerald-300 bg-emerald-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm text-emerald-950">
-            <KeyRound className="h-5 w-5 text-emerald-700 shrink-0" aria-hidden="true" />
-            <span>
+      <div className="flex flex-1 min-h-0 flex-col gap-2.5 overflow-hidden">
+        <Card className="shrink-0 rounded-2xl border-emerald-300/30 bg-emerald-400/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-emerald-50 min-w-0">
+            <KeyRound
+              className="h-4 w-4 text-emerald-300 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="truncate">
               Private reporter access unlocked for{" "}
               <strong className="font-mono">
                 {bundle.incident.incidentNumber}
               </strong>
-              . You can upload additional evidence, record SP4N-LAPOR! ticket
-              references, and submit repair verification photos.
+              {" · "}Evidence, SP4N-LAPOR! tickets &amp; repair verification
+              enabled
             </span>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={handleLock}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-[34px] px-3 text-xs shrink-0"
+            onClick={handleLock}
+          >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             Lock Access
           </Button>
@@ -84,88 +93,100 @@ export function TrackPortal({
   }
 
   return (
-    <Card className="mx-auto max-w-xl p-6 sm:p-8">
-      <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
-        <Lock className="h-4 w-4" aria-hidden="true" />
-        PASSWORDLESS REPORT RECOVERY
-      </div>
-      <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#111214]">
-        Track &amp; Manage Your Report
-      </h1>
-      <p className="mt-2 text-sm text-zinc-600">
-        Enter the Incident ID and Private Access Code issued when you submitted
-        your report. No account or email is required.
-      </p>
-
-      {error ? (
-        <div
-          role="alert"
-          className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
-        >
-          {error}
-        </div>
-      ) : null}
-
-      <form onSubmit={handleUnlock} className="mt-6 space-y-4">
-        <div>
-          <label
-            htmlFor="track-incident-id"
-            className="block text-sm font-medium text-[#111214]"
-          >
-            Incident ID <span aria-hidden="true">*</span>
-          </label>
-          <span id="track-id-hint" className="block text-xs text-zinc-500 mb-1">
-            Format: RW-YYYY-XXXXXX (e.g., RW-2026-AB12CD)
+    <div className="flex flex-1 min-h-0 items-center justify-center overflow-hidden p-2">
+      <Card className="w-full max-w-xl rounded-3xl p-5 sm:p-7">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#ff8a8d]">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            PASSWORDLESS REPORT RECOVERY
           </span>
-          <input
-            id="track-incident-id"
-            name="incidentNumber"
-            type="text"
-            required
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            aria-describedby="track-id-hint"
-            value={incidentNumber}
-            onChange={(e) => setIncidentNumber(e.target.value)}
-            placeholder="RW-2026-XXXXXX"
-            className="rw-input w-full px-3.5 font-mono text-sm uppercase"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="track-access-code"
-            className="block text-sm font-medium text-[#111214]"
-          >
-            Private Access Code <span aria-hidden="true">*</span>
-          </label>
-          <span
-            id="track-code-hint"
-            className="block text-xs text-zinc-500 mb-1"
-          >
-            Format: RWK-XXXX-XXXX-XXXX-XXXX from your report receipt
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[10px] text-[#7dd3a7]">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+            NO LOGIN
           </span>
-          <input
-            id="track-access-code"
-            name="accessToken"
-            type="text"
-            required
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            aria-describedby="track-code-hint"
-            value={accessToken}
-            onChange={(e) => setAccessToken(e.target.value)}
-            placeholder="RWK-XXXX-XXXX-XXXX-XXXX"
-            className="rw-input w-full px-3.5 font-mono text-sm uppercase"
-          />
         </div>
 
-        <Button type="submit" size="lg" disabled={loading} className="w-full">
-          {loading ? "Verifying Access Code..." : "Unlock Private Report View"}
-        </Button>
-      </form>
-    </Card>
+        <h1 className="display-font mt-2 text-2xl sm:text-3xl tracking-tight text-white">
+          Track &amp; Manage Your Report
+        </h1>
+        <p className="mt-1 text-xs sm:text-sm text-slate-300">
+          Enter the Incident ID and Private Access Code issued when you
+          submitted your report.
+        </p>
+
+        {error ? (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+          >
+            {error}
+          </div>
+        ) : null}
+
+        <form onSubmit={handleUnlock} className="mt-4 space-y-3.5">
+          <div>
+            <label
+              htmlFor="track-incident-id"
+              className="block text-xs font-medium text-white"
+            >
+              Incident ID <span aria-hidden="true">*</span>
+            </label>
+            <span
+              id="track-id-hint"
+              className="block text-[11px] text-slate-400 mb-1"
+            >
+              Format: RW-YYYY-XXXXXX (e.g., RW-2026-AB12CD)
+            </span>
+            <input
+              id="track-incident-id"
+              name="incidentNumber"
+              type="text"
+              required
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-describedby="track-id-hint"
+              value={incidentNumber}
+              onChange={(e) => setIncidentNumber(e.target.value)}
+              placeholder="RW-2026-XXXXXX"
+              className="rw-input w-full px-3.5 font-mono text-sm uppercase"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="track-access-code"
+              className="block text-xs font-medium text-white"
+            >
+              Private Access Code <span aria-hidden="true">*</span>
+            </label>
+            <span
+              id="track-code-hint"
+              className="block text-[11px] text-slate-400 mb-1"
+            >
+              Format: RWK-XXXX-XXXX-XXXX-XXXX from your report receipt
+            </span>
+            <input
+              id="track-access-code"
+              name="accessToken"
+              type="text"
+              required
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-describedby="track-code-hint"
+              value={accessToken}
+              onChange={(e) => setAccessToken(e.target.value)}
+              placeholder="RWK-XXXX-XXXX-XXXX-XXXX"
+              className="rw-input w-full px-3.5 font-mono text-sm uppercase"
+            />
+          </div>
+
+          <Button type="submit" size="lg" disabled={loading} className="w-full">
+            {loading ? "Verifying Access Code..." : "Unlock Private Report View"}
+          </Button>
+        </form>
+      </Card>
+    </div>
   );
 }

@@ -1,9 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Filter } from "lucide-react";
-import { HazardMap } from "@/components/hazard-map";
+import {
+  Activity,
+  ArrowRight,
+  Camera,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileCheck2,
+  Filter,
+  List,
+  Map as MapIcon,
+  RotateCcw,
+} from "lucide-react";
+import { getLifecycleStage, HazardMap } from "@/components/hazard-map";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -21,16 +33,21 @@ import {
   INCIDENT_STATUSES,
   SEVERITY_LEVELS,
   type PublicIncidentSummary,
+  type PublicPlatformStats,
 } from "@/lib/domain/types";
 import { buildGoogleMapsLink } from "@/lib/geo/spatial";
-import { formatCoords, formatShortDate } from "@/lib/utils";
+import { cn, formatCoords, formatShortDate } from "@/lib/utils";
+
+type StageFilter = "ALL" | "PROBLEM" | "PROCESSING" | "REPAIRED";
 
 export function PublicMapExplorer({
   initialItems,
   initialTotal,
+  stats,
 }: {
   initialItems: PublicIncidentSummary[];
   initialTotal: number;
+  stats: PublicPlatformStats;
 }) {
   const [items, setItems] = useState<PublicIncidentSummary[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
@@ -39,6 +56,7 @@ export function PublicMapExplorer({
   const [damageType, setDamageType] = useState("");
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
   const [useViewportFilter, setUseViewportFilter] = useState(false);
   const [bbox, setBbox] = useState<{
     minLng: number;
@@ -48,6 +66,7 @@ export function PublicMapExplorer({
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<"map" | "list">("map");
 
   const limit = 24;
 
@@ -91,11 +110,131 @@ export function PublicMapExplorer({
     fetchIncidents(1);
   }, [fetchIncidents]);
 
+  const stageCounts = useMemo(() => {
+    const c = { ALL: items.length, PROBLEM: 0, PROCESSING: 0, REPAIRED: 0 };
+    for (const inc of items) {
+      c[getLifecycleStage(inc.status)]++;
+    }
+    return c;
+  }, [items]);
+
+  const visibleItems = useMemo(() => {
+    if (stageFilter === "ALL") return items;
+    return items.filter((inc) => getLifecycleStage(inc.status) === stageFilter);
+  }, [items, stageFilter]);
+
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
+  const telemetry = [
+    {
+      label: "Active",
+      value: stats.activeHazards,
+      icon: Activity,
+      tone: "text-[#ff8a8d]",
+    },
+    {
+      label: "Escalated",
+      value: stats.escalatedToAuthority,
+      icon: FileCheck2,
+      tone: "text-indigo-300",
+    },
+    {
+      label: "Verified",
+      value: stats.repairsVerified,
+      icon: CheckCircle2,
+      tone: "text-[#7dd3a7]",
+    },
+    {
+      label: "30/60/90d",
+      value: stats.monitoringCheckpointsActive,
+      icon: Clock,
+      tone: "text-amber-300",
+    },
+  ];
+
+  const stagePills: Array<{ key: StageFilter; label: string; dot: string }> = [
+    { key: "ALL", label: "All", dot: "bg-white/60" },
+    { key: "PROBLEM", label: "Reported", dot: "bg-[#dc2626]" },
+    { key: "PROCESSING", label: "Escalated", dot: "bg-[#4f46e5]" },
+    { key: "REPAIRED", label: "Verified", dot: "bg-[#16a34a]" },
+  ];
+
   return (
-    <div className="space-y-6">
-      <Card className="p-4 sm:p-5">
+    <div className="flex flex-1 min-h-0 flex-col gap-2.5 overflow-hidden">
+      {/* Compact Header + Live Telemetry */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="min-w-0">
+            <p className="eyebrow text-[#7dd3a7]">
+              OpenStreetMap · Live Registry
+            </p>
+            <h1 className="display-font text-2xl sm:text-3xl tracking-tight text-white leading-tight truncate">
+              Public Road Hazard Map
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2 py-1 backdrop-blur-md">
+            {telemetry.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs"
+                >
+                  <Icon className={cn("h-3.5 w-3.5", item.tone)} aria-hidden="true" />
+                  <span className="font-mono font-bold tabular-nums text-white">
+                    {item.value}
+                  </span>
+                  <span className="text-[11px] text-slate-400">{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Lifecycle stage filter"
+            className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] p-1"
+          >
+            {stagePills.map((st) => {
+              const active = stageFilter === st.key;
+              return (
+                <button
+                  key={st.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStageFilter(st.key)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                    active
+                      ? "bg-white text-[#07100c]"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  )}
+                >
+                  <span className={cn("h-2 w-2 rounded-full", st.dot)} />
+                  <span>{st.label}</span>
+                  <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                    {stageCounts[st.key]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Link
+            href="/report"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#ff7a7e]/30 bg-gradient-to-br from-[#ff5a5f] to-[#b31220] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_12px_30px_-14px_rgba(225,29,46,0.75)] transition-all hover:brightness-110"
+          >
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+            Report Hazard
+          </Link>
+        </div>
+      </div>
+
+      {/* Compact Filter Bar */}
+      <Card className="shrink-0 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5">
         <search>
           <form
             onSubmit={(e) => {
@@ -103,37 +242,31 @@ export function PublicMapExplorer({
               fetchIncidents(1);
             }}
             aria-label="Filter public road hazards"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2 items-center"
           >
-            <div>
-              <label
-                htmlFor="filter-keyword"
-                className="block text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1"
-              >
-                Keyword / ID
+            <div className="col-span-2 sm:col-span-1 lg:col-span-3">
+              <label htmlFor="filter-keyword" className="visually-hidden">
+                Keyword or Incident ID
               </label>
               <input
                 id="filter-keyword"
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="RW-2026... or street"
-                className="rw-input w-full px-3 text-sm"
+                placeholder="Search ID (RW-...) or street"
+                className="rw-input w-full px-3 text-xs sm:text-sm"
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="filter-severity"
-                className="block text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1"
-              >
+            <div className="lg:col-span-2">
+              <label htmlFor="filter-severity" className="visually-hidden">
                 Severity
               </label>
               <select
                 id="filter-severity"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value)}
-                className="rw-select w-full px-3 text-sm"
+                className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
                 <option value="">All severities</option>
                 {SEVERITY_LEVELS.map((sev) => (
@@ -144,18 +277,15 @@ export function PublicMapExplorer({
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="filter-category"
-                className="block text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1"
-              >
+            <div className="lg:col-span-2">
+              <label htmlFor="filter-category" className="visually-hidden">
                 Damage Type
               </label>
               <select
                 id="filter-category"
                 value={damageType}
                 onChange={(e) => setDamageType(e.target.value)}
-                className="rw-select w-full px-3 text-sm"
+                className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
                 <option value="">All categories</option>
                 {DAMAGE_CATEGORIES.map((cat) => (
@@ -166,18 +296,15 @@ export function PublicMapExplorer({
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="filter-status"
-                className="block text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1"
-              >
+            <div className="lg:col-span-2">
+              <label htmlFor="filter-status" className="visually-hidden">
                 Status
               </label>
               <select
                 id="filter-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="rw-select w-full px-3 text-sm"
+                className="rw-select w-full px-2.5 text-xs sm:text-sm"
               >
                 <option value="">All statuses</option>
                 {INCIDENT_STATUSES.map((st) => (
@@ -188,158 +315,218 @@ export function PublicMapExplorer({
               </select>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button type="submit" className="flex-1">
-                <Filter className="h-4 w-4" aria-hidden="true" />
-                Apply
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setSeverity("");
-                  setDamageType("");
-                  setStatus("");
-                  setSearch("");
-                  setUseViewportFilter(false);
-                }}
-              >
-                Reset
-              </Button>
+            <div className="col-span-2 sm:col-span-3 lg:col-span-3 flex flex-wrap items-center justify-between lg:justify-end gap-2">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useViewportFilter}
+                  onChange={(e) => setUseViewportFilter(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[#7dd3a7]"
+                />
+                <span>In map view</span>
+              </label>
+              <div className="flex items-center gap-1.5">
+                <Button type="submit" size="sm" className="min-h-[38px] px-3.5">
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                  Apply
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="Reset filters"
+                  className="min-h-[38px] px-3"
+                  onClick={() => {
+                    setSeverity("");
+                    setDamageType("");
+                    setStatus("");
+                    setSearch("");
+                    setStageFilter("ALL");
+                    setUseViewportFilter(false);
+                  }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
           </form>
         </search>
-
-        <div className="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useViewportFilter}
-              onChange={(e) => setUseViewportFilter(e.target.checked)}
-              className="h-4 w-4 accent-[#111214]"
-            />
-            Filter list to current map viewport
-          </label>
-          <span role="status" aria-live="polite" className="font-mono">
-            {loading
-              ? "Updating hazard registry..."
-              : `Showing ${items.length} of ${total} published incidents (Page ${page}/${totalPages})`}
-          </span>
-        </div>
       </Card>
 
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          className="shrink-0 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs text-red-200"
         >
           {error}
         </p>
       ) : null}
 
-      <HazardMap
-        incidents={items}
-        mode="view"
-        onBoundsChange={(nextBox) => setBbox(nextBox)}
-        heightClassName="h-[460px] sm:h-[520px]"
-      />
-
-      {/* Paginated Incident Feed */}
-      <section aria-labelledby="filtered-list-heading" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2
-            id="filtered-list-heading"
-            className="text-xl font-semibold text-[#111214]"
+      {/* Mobile Pane Toggle */}
+      <div className="shrink-0 flex lg:hidden items-center justify-between gap-2">
+        <div className="inline-flex rounded-full border border-white/15 bg-white/[0.05] p-0.5">
+          <button
+            type="button"
+            onClick={() => setMobilePane("map")}
+            aria-pressed={mobilePane === "map"}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer",
+              mobilePane === "map"
+                ? "bg-white text-[#07100c]"
+                : "text-slate-300"
+            )}
           >
-            Hazard Directory
-          </h2>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page <= 1 || loading}
-              onClick={() => fetchIncidents(page - 1)}
-            >
-              Previous
-            </Button>
-            <span className="font-mono text-xs text-zinc-600">
-              {page} / {totalPages}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages || loading}
-              onClick={() => fetchIncidents(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
+            <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            Map
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane("list")}
+            aria-pressed={mobilePane === "list"}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer",
+              mobilePane === "list"
+                ? "bg-white text-[#07100c]"
+                : "text-slate-300"
+            )}
+          >
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
+            Directory ({visibleItems.length})
+          </button>
         </div>
 
-        {items.length === 0 ? (
-          <Card className="p-8 text-center">
-            <p className="text-sm font-medium text-[#111214]">
-              No incidents match your active filters.
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Clear filters or pan out on the map to explore nearby incidents.
-            </p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((inc) => (
-              <Card key={inc.id} className="p-5 flex flex-col justify-between">
-                <div>
+        <span role="status" aria-live="polite" className="font-mono text-[11px] text-slate-400">
+          {loading ? "Updating..." : `${total} incidents`}
+        </span>
+      </div>
+
+      {/* Main Split Map + Compact Directory */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+        <div
+          className={cn(
+            "lg:col-span-8 min-h-0 flex-col",
+            mobilePane === "map" ? "flex h-full" : "hidden lg:flex"
+          )}
+        >
+          <HazardMap
+            incidents={visibleItems}
+            mode="view"
+            colorBy={stageFilter === "ALL" ? "severity" : "lifecycle"}
+            onBoundsChange={(nextBox) => setBbox(nextBox)}
+            fillHeight
+          />
+        </div>
+
+        <Card
+          className={cn(
+            "lg:col-span-4 min-h-0 flex-col overflow-hidden rounded-2xl",
+            mobilePane === "list" ? "flex h-full" : "hidden lg:flex"
+          )}
+        >
+          <div className="shrink-0 flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white">
+                Hazard Directory
+              </h2>
+              <p role="status" aria-live="polite" className="font-mono text-[11px] text-slate-400 truncate">
+                {loading
+                  ? "Refreshing registry..."
+                  : `${visibleItems.length} shown · ${total} total`}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-[32px] px-2.5 text-[11px]"
+                disabled={page <= 1 || loading}
+                onClick={() => fetchIncidents(page - 1)}
+              >
+                Prev
+              </Button>
+              <span className="font-mono text-[11px] text-slate-300 tabular-nums">
+                {page}/{totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-[32px] px-2.5 text-[11px]"
+                disabled={page >= totalPages || loading}
+                onClick={() => fetchIncidents(page + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+
+          <div className="rw-scroll-panel flex-1 divide-y divide-white/10">
+            {visibleItems.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-sm font-medium text-white">
+                  No incidents match your active filters.
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Clear filters or pan out on the map to explore nearby spots.
+                </p>
+              </div>
+            ) : (
+              visibleItems.map((inc) => (
+                <article
+                  key={inc.id}
+                  className="p-3.5 transition-colors hover:bg-white/[0.04]"
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-zinc-500">
+                    <span className="font-mono text-[11px] font-semibold text-[#ff8a8d]">
                       {inc.incidentNumber}
                     </span>
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-[11px] text-slate-400">
                       {formatShortDate(inc.createdAt)}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <SeverityBadge severity={inc.severity} />
-                    <CategoryBadge category={inc.damageType} />
-                  </div>
-                  <p className="mt-3 text-sm font-medium text-[#111214]">
+
+                  <p className="mt-1 text-sm font-medium text-white line-clamp-1">
                     {inc.locationDescription ||
                       inc.roadName ||
                       formatCoords(inc.latitude, inc.longitude)}
                   </p>
-                  <p className="mt-1 font-mono text-xs text-zinc-500">
-                    {formatCoords(inc.latitude, inc.longitude)}
-                  </p>
-                </div>
 
-                <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                  <StatusBadge status={inc.status} />
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={buildGoogleMapsLink(inc.latitude, inc.longitude)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-zinc-600 hover:text-[#111214]"
-                    >
-                      Maps
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
-                    <Link
-                      href={`/incidents/${inc.incidentNumber}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#e11d2e] hover:underline"
-                    >
-                      Details
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <SeverityBadge severity={inc.severity} className="px-2 py-0 text-[10px]" />
+                    <CategoryBadge category={inc.damageType} className="px-2 py-0 text-[10px]" />
+                    <StatusBadge status={inc.status} className="px-2 py-0 text-[10px]" />
                   </div>
-                </div>
-              </Card>
-            ))}
+
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {formatCoords(inc.latitude, inc.longitude)}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={buildGoogleMapsLink(inc.latitude, inc.longitude)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+                      >
+                        Maps
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                      <Link
+                        href={`/incidents/${inc.incidentNumber}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#ff8a8d] hover:underline"
+                      >
+                        Inspect
+                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
-        )}
-      </section>
+        </Card>
+      </div>
     </div>
   );
 }

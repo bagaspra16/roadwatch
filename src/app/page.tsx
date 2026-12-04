@@ -4,281 +4,264 @@ import { connection } from "next/server";
 import {
   Activity,
   ArrowRight,
-  CheckCircle2,
-  Clock,
-  FileCheck2,
-  MapPin,
+  ArrowUpRight,
+  Camera,
+  Map as MapIcon,
+  Route,
+  Search,
   ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
-import { HeroQuickReport } from "@/components/hero-quick-report";
-import { HomeMapShowcase } from "@/components/home-map-showcase";
-import { Card } from "@/components/ui/card";
 import { getRepository } from "@/lib/repositories";
 
-async function LiveHomeTelemetryAndMap() {
+type Feature = {
+  href: string;
+  title: string;
+  copy: string;
+  icon: LucideIcon;
+  span: string;
+  tone: string;
+};
+
+const FEATURES: Feature[] = [
+  {
+    href: "/map",
+    title: "Hazard map",
+    copy: "Explore verified reports, severity clusters, and live repair status.",
+    icon: MapIcon,
+    span: "lg:col-span-4",
+    tone: "text-[#7dd3a7]",
+  },
+  {
+    href: "/track",
+    title: "Track a report",
+    copy: "Open your case with the incident ID and private access code.",
+    icon: Search,
+    span: "lg:col-span-3",
+    tone: "text-[#9cc7ff]",
+  },
+  {
+    href: "/admin",
+    title: "Admin console",
+    copy: "Moderate submissions and run the 30/60/90-day repair audit.",
+    icon: ShieldCheck,
+    span: "lg:col-span-4",
+    tone: "text-[#ffb86b]",
+  },
+  {
+    href: "/how-it-works",
+    title: "How it works",
+    copy: "See the path from anonymous pin to verified public record.",
+    icon: Route,
+    span: "lg:col-span-3",
+    tone: "text-[#d6b4ff]",
+  },
+];
+
+async function HomeTelemetry() {
   await connection();
-  const repo = getRepository();
-  const [stats, mapFeed] = await Promise.all([
-    repo.getPublicPlatformStats(),
-    repo.listPublicIncidents({ page: 1, limit: 60 }),
-  ]);
 
-  const statCards = [
-    {
-      label: "PROBLEM SPOTS REPORTED",
-      value: stats.activeHazards,
-      suffix: "+",
-      sub: `${stats.criticalCount} critical · ${stats.highCount} high`,
-      icon: Activity,
-    },
-    {
-      label: "ESCALATED TO AUTHORITY",
-      value: stats.escalatedToAuthority,
-      suffix: "",
-      sub: "SP4N-LAPOR! / road agency",
-      icon: FileCheck2,
-    },
-    {
-      label: "REPAIRS VERIFIED",
-      value: stats.repairsVerified,
-      suffix: "",
-      sub: "Before/after audited",
-      icon: CheckCircle2,
-    },
-    {
-      label: "MONITORING CHECKPOINTS",
-      value: stats.monitoringCheckpointsActive,
-      suffix: "",
-      sub: "30 / 60 / 90-day cadence",
-      icon: Clock,
-    },
-  ];
+  try {
+    const stats = await getRepository().getPublicPlatformStats();
+    const format = new Intl.NumberFormat("en-US");
+    const items = [
+      {
+        label: "Active hazards",
+        value: stats.activeHazards,
+        tone: "text-[#ff9b9e]",
+      },
+      {
+        label: "Escalated",
+        value: stats.escalatedToAuthority,
+        tone: "text-[#9cc7ff]",
+      },
+      {
+        label: "Verified",
+        value: stats.repairsVerified,
+        tone: "text-[#7dd3a7]",
+      },
+    ];
 
+    return (
+      <div className="grid grid-cols-3 gap-2">
+        {items.map((item) => (
+          <div key={item.label} className="min-w-0">
+            <p
+              className={`display-font text-2xl leading-none tracking-tight sm:text-3xl ${item.tone}`}
+            >
+              {format.format(item.value)}
+            </p>
+            <p className="mt-1 truncate font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+              {item.label}
+            </p>
+          </div>
+        ))}
+      </div>
+    );
+  } catch {
+    return (
+      <p className="text-xs leading-relaxed text-slate-400">
+        Live counts are reconnecting. The public map and reporting flow remain
+        available.
+      </p>
+    );
+  }
+}
+
+function TelemetryFallback() {
   return (
-    <>
-      {/* 4 Telemetry KPI Cards (clean editorial layout) */}
-      <section
-        aria-labelledby="metrics-heading"
-        className="mx-auto max-w-7xl px-4 sm:px-6 pt-10"
-      >
-        <h2 id="metrics-heading" className="visually-hidden">
-          Live Public Accountability Metrics
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {statCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card key={item.label} className="p-5 sm:p-6">
-                <div className="flex items-center justify-between text-zinc-500">
-                  <span className="font-mono text-[11px] font-medium uppercase tracking-widest">
-                    {item.label}
-                  </span>
-                  <Icon className="h-4 w-4 text-zinc-400" aria-hidden="true" />
-                </div>
-                <p className="mt-4 text-4xl sm:text-5xl font-semibold tracking-tight tabular-nums text-[#111214]">
-                  {item.value}
-                  {item.suffix ? (
-                    <span className="text-[#e11d2e]">{item.suffix}</span>
-                  ) : null}
-                </p>
-                <p className="mt-2 text-xs text-zinc-500">{item.sub}</p>
-              </Card>
-            );
-          })}
+    <div className="grid grid-cols-3 gap-2" aria-hidden="true">
+      {[0, 1, 2].map((item) => (
+        <div key={item}>
+          <div className="h-7 w-12 animate-pulse rounded-md bg-white/10" />
+          <div className="mt-2 h-2 w-16 animate-pulse rounded-full bg-white/10" />
         </div>
-      </section>
-
-      {/* Primary Focus: Interactive Street Map & Transition Pipeline */}
-      <HomeMapShowcase incidents={mapFeed.items} />
-    </>
+      ))}
+    </div>
   );
 }
 
 export default function HomePage() {
-  const workflowSteps = [
-    {
-      step: "01",
-      title: "Spot & Upload Hazard",
-      body: "Capture a damaged road photo right from the hero above. Zero account or login required.",
-    },
-    {
-      step: "02",
-      title: "Pin on Public Map",
-      body: "AI visual triage structures damage type and severity while placing a public GPS marker.",
-    },
-    {
-      step: "03",
-      title: "Escalate & Process",
-      body: "Generate a ready-to-submit SP4N-LAPOR! dossier and log official ticket references.",
-    },
-    {
-      step: "04",
-      title: "Verify & Monitor 30/60/90d",
-      body: "Compare before/after repair photos and track pavement durability over 90 days.",
-    },
-  ];
-
   return (
-    <div className="pb-12">
-      {/* Hero Section: Focused Directly on Quick Report Upload */}
-      <section className="mx-auto max-w-7xl px-3 sm:px-6 pt-2">
-        <div className="relative overflow-hidden rounded-[28px] bg-[#111214] text-white px-6 py-10 sm:px-10 sm:py-12 lg:px-12 lg:py-14 shadow-xl">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#e11d2e]/25 blur-3xl"
-          />
+    <div className="app-shell">
+      <header className="grid shrink-0 gap-4 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-8">
+          <p className="eyebrow text-[#7dd3a7]">
+            Civic road intelligence · anonymous by default
+          </p>
+          <h1 className="display-font mt-2 max-w-3xl text-balance text-[clamp(2.35rem,5.2vw,4.8rem)] leading-[0.92] tracking-[-0.02em] text-white">
+            Every pothole has a{" "}
+            <em className="italic text-[#ffb3b5]">paper trail.</em>
+          </h1>
+        </div>
 
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider text-zinc-200">
+        <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
+          <p className="max-w-sm text-sm leading-relaxed text-slate-300 lg:text-right">
+            Pin a hazard, follow the escalation, and verify the repair. A public
+            record for roads that keep failing.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/report"
+              className="inline-flex items-center gap-2 rounded-full bg-[#ff5a5f] px-4 py-2 text-sm font-semibold text-white shadow-[0_16px_40px_-18px_rgba(255,90,95,0.9)] transition hover:bg-[#ff6b6f]"
+            >
+              Report a hazard
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/map"
+              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10"
+            >
+              Open map
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:grid-rows-2">
+        <Link
+          href="/report"
+          className="glass-card group relative flex min-h-[15rem] flex-col justify-between overflow-hidden p-5 transition hover:border-white/25 sm:col-span-2 lg:col-span-5 lg:row-span-2 lg:min-h-0"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#ff5a5f]/15 blur-3xl transition group-hover:bg-[#ff5a5f]/25"
+          />
+          <div className="relative">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ff8a8d]/25 bg-[#ff5a5f]/15 text-[#ff8a8d]">
+              <Camera className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#ff8a8d]">
+              Start here · no account
+            </p>
+            <h2 className="display-font mt-2 text-3xl leading-none tracking-tight text-white sm:text-4xl">
+              Report road damage
+            </h2>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
+              Add a photo, pin the location, and get an incident ID plus a
+              private access code instantly.
+            </p>
+          </div>
+
+          <div className="relative mt-6">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
+                Photo
+              </span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
+                Pin
+              </span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
+                Receipt
+              </span>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white">
+              Start an anonymous report
+              <ArrowUpRight
+                className="h-4 w-4 text-[#ff8a8d] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </span>
+          </div>
+        </Link>
+
+        {FEATURES.map((feature) => {
+          const Icon = feature.icon;
+          return (
+            <Link
+              key={feature.href}
+              href={feature.href}
+              className={`glass-card group flex min-h-[9.5rem] flex-col justify-between p-4 transition hover:border-white/25 ${feature.span}`}
+            >
+              <div className="flex items-start justify-between gap-3">
                 <span
-                  className="h-2 w-2 rounded-full bg-[#e11d2e]"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] ${feature.tone}`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <ArrowUpRight
+                  className="h-4 w-4 text-slate-500 transition group-hover:text-white"
                   aria-hidden="true"
                 />
-                Road Intelligence &amp; Public Accountability
               </div>
-
-              <h1 className="mt-5 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05]">
-                Potholes Don&apos;t Fix Themselves.
-                <br />
-                Pin Them. Escalate Them.
-                <br />
-                Audit Every Repair.
-              </h1>
-
-              <p className="mt-4 max-w-xl text-base text-zinc-300 leading-relaxed">
-                Snap a damaged road photo right here—no account, no login, under
-                two minutes. ROADWATCH curates the street location via
-                OpenStreetMap, prepares your SP4N-LAPOR! complaint dossier, and
-                audits the repair at 30, 60, and 90 days.
-              </p>
-
-              {/* 3-Step Micro-Hook */}
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-xl text-xs">
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                  <span className="font-mono text-[10px] text-[#e11d2e] font-bold">
-                    01 · SPOT
-                  </span>
-                  <p className="mt-0.5 text-zinc-200 font-medium">
-                    Upload photo &amp; pin OSM coordinates
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                  <span className="font-mono text-[10px] text-indigo-300 font-bold">
-                    02 · PROCESS
-                  </span>
-                  <p className="mt-0.5 text-zinc-200 font-medium">
-                    Escalate SP4N-LAPOR! &amp; log ticket
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                  <span className="font-mono text-[10px] text-emerald-300 font-bold">
-                    03 · VERIFY
-                  </span>
-                  <p className="mt-0.5 text-zinc-200 font-medium">
-                    Before/after audit + 30/60/90d check
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <a
-                  href="#home-map-heading"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors min-h-[46px]"
-                >
-                  <MapPin className="h-4 w-4 text-[#e11d2e]" aria-hidden="true" />
-                  View Problem Map Below
-                </a>
-                <Link
-                  href="/track"
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-3 text-sm font-medium text-zinc-300 hover:text-white underline underline-offset-4 min-h-[46px]"
-                >
-                  Track Existing Report
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-400">
-                <span className="inline-flex items-center gap-2">
-                  <ShieldCheck
-                    className="h-4 w-4 text-[#e11d2e]"
-                    aria-hidden="true"
-                  />
-                  100% Anonymous (No Account Needed)
-                </span>
-                <span>Complements SP4N-LAPOR! Official Channels</span>
-              </div>
-            </div>
-
-            {/* Direct Hero Quick Upload Widget */}
-            <div className="lg:col-span-5">
-              <HeroQuickReport />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Live Metrics + Interactive Problem Map & Transition Pipeline */}
-      <Suspense
-        fallback={
-          <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-10 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-32 rounded-2xl border border-zinc-200 bg-white animate-pulse"
-                />
-              ))}
-            </div>
-            <div className="h-[480px] rounded-2xl border border-zinc-200 bg-white animate-pulse" />
-          </section>
-        }
-      >
-        <LiveHomeTelemetryAndMap />
-      </Suspense>
-
-      {/* 4-Stage Transition Chain */}
-      <section
-        aria-labelledby="how-it-works-heading"
-        className="mx-auto max-w-7xl px-4 sm:px-6 pt-12"
-      >
-        <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10">
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-            END-TO-END TRANSITION PIPELINE
-          </p>
-          <h2
-            id="how-it-works-heading"
-            className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#111214]"
-          >
-            From street hazard pin to verified pavement repair
-          </h2>
-
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {workflowSteps.map((w) => (
-              <div key={w.step} className="border-t-2 border-zinc-900 pt-4">
-                <span className="font-mono text-xs font-bold text-[#e11d2e]">
-                  STEP {w.step}
-                </span>
-                <h3 className="mt-2 text-base font-semibold text-[#111214]">
-                  {w.title}
-                </h3>
-                <p className="mt-2 text-sm text-zinc-600 leading-relaxed">
-                  {w.body}
+              <div className="mt-4">
+                <h2 className="text-sm font-semibold text-white">
+                  {feature.title}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  {feature.copy}
                 </p>
               </div>
-            ))}
+            </Link>
+          );
+        })}
+
+        <div className="glass-card flex min-h-[9.5rem] flex-col justify-between p-4 sm:col-span-2 lg:col-span-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="eyebrow text-[#7dd3a7]">Live registry</p>
+            <Activity className="h-4 w-4 text-[#7dd3a7]" aria-hidden="true" />
           </div>
+          <div className="mt-4">
+            <Suspense fallback={<TelemetryFallback />}>
+              <HomeTelemetry />
+            </Suspense>
+          </div>
+          <Link
+            href="/map"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 transition hover:text-white"
+          >
+            Open the public ledger
+            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+          </Link>
         </div>
-      </section>
+      </div>
+
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
+        <span>Anonymous · no account · public record</span>
+        <span>Assistive AI triage · 30/60/90-day audit</span>
+      </footer>
     </div>
   );
 }

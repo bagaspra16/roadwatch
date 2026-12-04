@@ -3,16 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 min-h-[44px] px-5 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-300 disabled:pointer-events-none disabled:opacity-45 min-h-[44px] px-5 cursor-pointer backdrop-blur-xl",
   {
     variants: {
       variant: {
-        default: "bg-[#111214] text-white hover:bg-[#27272a]",
-        danger: "bg-[#e11d2e] text-white hover:bg-[#be1222]",
+        default:
+          "border border-white/15 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_18px_40px_-24px_rgba(0,0,0,0.9)] hover:bg-white/20 hover:border-white/25",
+        danger:
+          "border border-[#ff7a7e]/30 bg-gradient-to-br from-[#ff5a5f] to-[#b31220] text-white shadow-[0_18px_45px_-16px_rgba(225,29,46,0.75)] hover:brightness-110",
         outline:
-          "border border-zinc-300 bg-white text-[#111214] hover:bg-zinc-100",
-        ghost: "text-zinc-700 hover:bg-zinc-200/70 hover:text-[#111214]",
-        secondary: "bg-zinc-200 text-[#111214] hover:bg-zinc-300",
+          "border border-white/20 bg-white/[0.04] text-white hover:bg-white/10 hover:border-white/30",
+        ghost: "text-slate-300 hover:bg-white/10 hover:text-white",
+        secondary:
+          "border border-white/15 bg-white/15 text-white hover:bg-white/25",
+        emerald:
+          "border border-emerald-300/30 bg-emerald-300/15 text-emerald-50 shadow-[0_18px_45px_-20px_rgba(52,211,153,0.45)] hover:bg-emerald-300/25",
       },
       size: {
         default: "min-h-[44px] px-5 py-2.5",

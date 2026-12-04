@@ -12,6 +12,8 @@ import {
   Download,
   ExternalLink,
   FileText,
+  History,
+  Image as ImageIcon,
   Lock,
   MapPin,
   ShieldCheck,
@@ -39,7 +41,7 @@ import {
   buildGoogleMapsLink,
   buildOpenStreetMapLink,
 } from "@/lib/geo/spatial";
-import { formatCoords, formatDateTime, formatShortDate } from "@/lib/utils";
+import { cn, formatCoords, formatDateTime, formatShortDate } from "@/lib/utils";
 
 const CONFIRMATION_LABELS: Record<ConfirmationType, string> = {
   STILL_DAMAGED: "Confirm Still Damaged",
@@ -48,6 +50,8 @@ const CONFIRMATION_LABELS: Record<ConfirmationType, string> = {
   FLAG_INACCURATE: "Flag Inaccurate",
   FLAG_DUPLICATE: "Flag Duplicate",
 };
+
+type WorkspaceTab = "overview" | "escalation" | "repair" | "audit";
 
 export function IncidentWorkspace({
   initialBundle,
@@ -59,6 +63,7 @@ export function IncidentWorkspace({
   const router = useRouter();
   const [bundle, setBundle] = useState<IncidentDetailBundle>(initialBundle);
   const { incident } = bundle;
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
 
   const [notice, setNotice] = useState<{
     type: "success" | "error";
@@ -81,7 +86,6 @@ export function IncidentWorkspace({
   const [preparingComplaint, setPreparingComplaint] = useState(false);
   const [copiedComplaint, setCopiedComplaint] = useState(false);
   const [ticketNumber, setTicketNumber] = useState("");
-  // Format "today" in a fixed time zone so SSR and hydration agree.
   const [submittedDate, setSubmittedDate] = useState(() =>
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Jakarta",
@@ -355,839 +359,960 @@ export function IncidentWorkspace({
     latestSubmission?.complaintPackage?.formattedComplaintText ?? ""
   );
 
+  const tabs: Array<{
+    key: WorkspaceTab;
+    label: string;
+    badge?: number;
+    icon: typeof ImageIcon;
+  }> = [
+    {
+      key: "overview",
+      label: "Evidence & Validation",
+      badge: bundle.media.length,
+      icon: ImageIcon,
+    },
+    {
+      key: "escalation",
+      label: "SP4N-LAPOR! Escalation",
+      badge: bundle.officialSubmissions.length || undefined,
+      icon: FileText,
+    },
+    {
+      key: "repair",
+      label: "Repair & 30/60/90d",
+      badge: bundle.repairVerifications.length || undefined,
+      icon: Camera,
+    },
+    {
+      key: "audit",
+      label: "Audit & Duplicates",
+      badge: bundle.statusHistory.length,
+      icon: History,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 min-h-0 flex-col gap-2.5 overflow-hidden">
       {notice ? (
         <div
           role={notice.type === "error" ? "alert" : "status"}
-          className={
+          className={cn(
+            "shrink-0 rounded-xl border px-3.5 py-2 text-xs flex items-center justify-between gap-2",
             notice.type === "error"
-              ? "rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
-              : "rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-          }
+              ? "border-red-400/30 bg-red-500/10 text-red-200"
+              : "border-emerald-300/30 bg-emerald-400/10 text-emerald-100"
+          )}
         >
-          {notice.text}
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="font-mono text-[10px] uppercase tracking-wider opacity-75 hover:opacity-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       ) : null}
 
-      {/* Incident Header Summary */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold text-[#e11d2e]">
+      {/* Compact Incident Header Strip */}
+      <Card className="shrink-0 rounded-2xl p-3.5 sm:px-4 sm:py-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-xs font-bold text-[#ff8a8d]">
                 {incident.incidentNumber}
               </span>
-              <StatusBadge status={incident.status} />
-              <SeverityBadge severity={incident.severity} />
-              <CategoryBadge category={incident.damageType} />
+              <StatusBadge status={incident.status} className="text-[10px]" />
+              <SeverityBadge severity={incident.severity} className="text-[10px]" />
+              <CategoryBadge category={incident.damageType} className="text-[10px]" />
+              <span className="hidden md:inline-flex items-center gap-1 font-mono text-[11px] text-slate-400 ml-1">
+                <MapPin className="h-3 w-3 text-[#ff8a8d]" aria-hidden="true" />
+                {formatCoords(incident.latitude, incident.longitude)}
+                {incident.municipality ? ` · ${incident.municipality}` : ""}
+              </span>
             </div>
 
-            <h1 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-[#111214]">
-              {incident.locationDescription ||
-                incident.roadName ||
-                `${DAMAGE_CATEGORY_LABELS[incident.damageType]} Incident`}
-            </h1>
-
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs">
-                <MapPin className="h-3.5 w-3.5 text-[#e11d2e]" aria-hidden="true" />
-                {formatCoords(incident.latitude, incident.longitude)}
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white truncate">
+                {incident.locationDescription ||
+                  incident.roadName ||
+                  `${DAMAGE_CATEGORY_LABELS[incident.damageType]} Incident`}
+              </h1>
+              <span className="text-[11px] text-slate-400">
+                Reported {formatDateTime(incident.createdAt)}
               </span>
-              {incident.roadName ? <span>Road: {incident.roadName}</span> : null}
-              {incident.municipality ? (
-                <span>Area: {incident.municipality}</span>
-              ) : null}
-              <span>Reported: {formatDateTime(incident.createdAt)}</span>
-            </p>
-
-            {incident.description ? (
-              <p className="mt-4 text-sm text-zinc-700 leading-relaxed max-w-3xl">
-                {incident.description}
-              </p>
-            ) : null}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] text-slate-200 max-w-sm truncate">
+              <span className="font-mono text-[10px] uppercase text-[#7dd3a7]">
+                Next:
+              </span>
+              <span className="truncate">
+                {getNextRecommendedAction(incident.status)}
+              </span>
+            </div>
             <a
               href={buildGoogleMapsLink(incident.latitude, incident.longitude)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-[#111214] hover:bg-zinc-100"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-white hover:bg-white/10"
             >
-              Open in Google Maps
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              Google Maps
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
             <a
-              href={buildOpenStreetMapLink(
-                incident.latitude,
-                incident.longitude
-              )}
+              href={buildOpenStreetMapLink(incident.latitude, incident.longitude)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-[#111214] hover:bg-zinc-100"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-white hover:bg-white/10"
             >
-              OpenStreetMap
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              OSM
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           </div>
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
-          <span className="font-mono text-xs uppercase tracking-wider text-zinc-500 mr-2">
-            NEXT RECOMMENDED ACTION:
-          </span>
-          {getNextRecommendedAction(incident.status)}
         </div>
       </Card>
 
-      {/* Evidence Gallery & AI Assessment */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-7 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#111214]">
-              Photographic Evidence ({bundle.media.length})
-            </h2>
-            <span className="font-mono text-xs text-zinc-500">
-              IMMUTABLE EVIDENCE LOG
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {bundle.media.map((m) => (
-              <figure
-                key={m.id}
-                className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/api/media/${m.id}`}
-                  alt={m.caption || `Evidence stage ${m.evidenceStage}`}
-                  className="aspect-[4/3] w-full object-cover"
-                />
-                <figcaption className="p-3 text-xs text-zinc-600 space-y-1">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500">
-                    <span>{m.evidenceStage}</span>
-                    <span>{formatShortDate(m.uploadedAt)}</span>
-                  </div>
-                  {m.caption ? (
-                    <p className="text-zinc-800">{m.caption}</p>
-                  ) : null}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-
-          <form
-            onSubmit={handleUploadExtraEvidence}
-            className="mt-6 pt-5 border-t border-zinc-200 space-y-3"
-          >
-            <h3 className="text-sm font-semibold text-[#111214]">
-              Add Additional Evidence Photograph
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="extra-photo"
-                  className="block text-xs text-zinc-600 mb-1"
+      {/* Workspace Navigation Tabs */}
+      <div
+        role="tablist"
+        aria-label="Incident workspace sections"
+        className="shrink-0 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/12 bg-white/[0.03] p-1"
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const selected = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              id={`ws-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                "relative inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+                selected
+                  ? "bg-white text-[#07100c] shadow-sm"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tab.label}</span>
+              {tab.badge !== undefined ? (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                    selected
+                      ? "bg-[#07100c]/15 text-[#07100c]"
+                      : "bg-white/10 text-slate-300"
+                  )}
                 >
-                  Select JPEG, PNG, or WebP
-                </label>
+                  {tab.badge}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Workspace Tab Panel */}
+      <div
+        role="tabpanel"
+        aria-labelledby={`ws-tab-${activeTab}`}
+        className="flex-1 min-h-0 overflow-hidden"
+      >
+        {activeTab === "overview" ? (
+          <div className="rw-scroll-panel lg:overflow-hidden grid h-full min-h-0 grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Left: Evidence Gallery + Add Evidence */}
+            <Card className="lg:col-span-7 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
+              <div className="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                <h2 className="text-sm font-semibold text-white">
+                  Photographic Evidence ({bundle.media.length})
+                </h2>
+                <span className="font-mono text-[10px] text-slate-400">
+                  IMMUTABLE EVIDENCE LOG
+                </span>
+              </div>
+
+              <div className="rw-scroll-panel flex-1 py-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {bundle.media.map((m) => (
+                    <figure
+                      key={m.id}
+                      className="overflow-hidden rounded-xl border border-white/12 bg-white/[0.045]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/media/${m.id}`}
+                        alt={m.caption || `Evidence stage ${m.evidenceStage}`}
+                        className="aspect-[16/10] w-full object-cover"
+                      />
+                      <figcaption className="p-2.5 text-xs text-slate-300 space-y-0.5">
+                        <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
+                          <span>{m.evidenceStage}</span>
+                          <span>{formatShortDate(m.uploadedAt)}</span>
+                        </div>
+                        {m.caption ? (
+                          <p className="text-[11px] text-slate-100 line-clamp-1">
+                            {m.caption}
+                          </p>
+                        ) : null}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleUploadExtraEvidence}
+                className="shrink-0 pt-2.5 border-t border-white/10 flex flex-wrap sm:flex-nowrap items-center gap-2"
+              >
                 <input
                   id="extra-photo"
                   type="file"
+                  aria-label="Additional evidence photo"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => setExtraPhoto(e.target.files?.[0] ?? null)}
-                  className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-full file:border-0 file:bg-zinc-900 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white"
+                  className="max-w-[200px] text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-white"
                 />
-              </div>
-              <div>
-                <label
-                  htmlFor="extra-caption"
-                  className="block text-xs text-zinc-600 mb-1"
-                >
-                  Caption (optional)
-                </label>
                 <input
                   id="extra-caption"
                   type="text"
+                  aria-label="Evidence caption"
                   value={extraCaption}
                   onChange={(e) => setExtraCaption(e.target.value)}
-                  placeholder="Wider angle showing lane context..."
-                  className="rw-input w-full px-3 text-sm"
+                  placeholder="Optional caption..."
+                  className="rw-input min-h-[36px] flex-1 px-3 text-xs"
                 />
-              </div>
-            </div>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={!extraPhoto || uploadingExtra}
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              {uploadingExtra ? "Uploading..." : "Upload Additional Photo"}
-            </Button>
-          </form>
-        </Card>
-
-        {/* AI Assessment & Community Validation */}
-        <div className="lg:col-span-5 space-y-6">
-          <Card className="p-6">
-            <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-              AI VISION ASSESSMENT
-            </p>
-            {latestInitialAi ? (
-              <div className="mt-2 space-y-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#111214]">
-                    {latestInitialAi.processingStatus === "COMPLETED"
-                      ? `Assessed (${latestInitialAi.evidenceQuality ?? "FAIR"} evidence)`
-                      : "Pending Manual Review"}
-                  </span>
-                  <span className="font-mono text-xs text-zinc-500">
-                    {latestInitialAi.modelIdentifier}
-                  </span>
-                </div>
-
-                {latestInitialAi.confidence !== null ? (
-                  <p className="text-xs text-zinc-600">
-                    Model-reported confidence:{" "}
-                    <strong>
-                      {Math.round(latestInitialAi.confidence * 100)}%
-                    </strong>{" "}
-                    (uncalibrated visual indicator, not engineering proof)
-                  </p>
-                ) : null}
-
-                {latestInitialAi.observations.length > 0 ? (
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                      Visible Observations
-                    </p>
-                    <ul className="mt-1 list-disc pl-5 space-y-1 text-zinc-700">
-                      {latestInitialAi.observations.map((o, i) => (
-                        <li key={i}>{o}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {latestInitialAi.limitations.length > 0 ? (
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                      Explicit Limitations
-                    </p>
-                    <ul className="mt-1 list-disc pl-5 space-y-1 text-zinc-600">
-                      {latestInitialAi.limitations.map((l, i) => (
-                        <li key={i}>{l}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {latestInitialAi.overrideReason ? (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950">
-                    <strong>Human Reviewer Override:</strong>{" "}
-                    {latestInitialAi.overrideReason}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-zinc-600">
-                No automated vision assessment recorded yet.
-              </p>
-            )}
-          </Card>
-
-          <Card className="p-6">
-            <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-              COMMUNITY VALIDATION (NO LOGIN)
-            </p>
-            <h2 className="mt-1 text-lg font-semibold text-[#111214]">
-              Confirm current street condition
-            </h2>
-
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
-                <span className="text-zinc-500">Still damaged:</span>{" "}
-                <strong className="font-mono">
-                  {bundle.confirmationCounts.STILL_DAMAGED}
-                </strong>
-              </div>
-              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
-                <span className="text-zinc-500">Worsening:</span>{" "}
-                <strong className="font-mono">
-                  {bundle.confirmationCounts.WORSENING}
-                </strong>
-              </div>
-              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
-                <span className="text-zinc-500">Appears repaired:</span>{" "}
-                <strong className="font-mono">
-                  {bundle.confirmationCounts.APPEARS_REPAIRED}
-                </strong>
-              </div>
-              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
-                <span className="text-zinc-500">Flags:</span>{" "}
-                <strong className="font-mono">
-                  {bundle.confirmationCounts.FLAG_INACCURATE +
-                    bundle.confirmationCounts.FLAG_DUPLICATE}
-                </strong>
-              </div>
-            </div>
-
-            <form onSubmit={handleCommunitySubmit} className="mt-4 space-y-3">
-              <div>
-                <label
-                  htmlFor="confirm-type"
-                  className="block text-xs font-medium text-zinc-700 mb-1"
-                >
-                  Observation
-                </label>
-                <select
-                  id="confirm-type"
-                  value={confirmType}
-                  onChange={(e) =>
-                    setConfirmType(e.target.value as ConfirmationType)
-                  }
-                  className="rw-select w-full px-3 text-sm"
-                >
-                  {(Object.keys(CONFIRMATION_LABELS) as ConfirmationType[]).map(
-                    (k) => (
-                      <option key={k} value={k}>
-                        {CONFIRMATION_LABELS[k]}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="confirm-note"
-                  className="block text-xs font-medium text-zinc-700 mb-1"
-                >
-                  Field note (optional)
-                </label>
-                <input
-                  id="confirm-note"
-                  type="text"
-                  maxLength={500}
-                  value={confirmNote}
-                  onChange={(e) => setConfirmNote(e.target.value)}
-                  placeholder="Passed this intersection today..."
-                  className="rw-input w-full px-3 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="confirm-photo"
-                  className="block text-xs font-medium text-zinc-700 mb-1"
-                >
-                  Supporting photo (optional)
-                </label>
-                <input
-                  id="confirm-photo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setConfirmPhoto(e.target.files?.[0] ?? null)}
-                  className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-full file:border-0 file:bg-zinc-200 file:px-3 file:py-1.5 file:text-xs file:font-semibold"
-                />
-              </div>
-              <Button type="submit" disabled={confirming} className="w-full">
-                <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-                {confirming ? "Recording..." : "Submit Community Update"}
-              </Button>
-            </form>
-          </Card>
-        </div>
-      </div>
-
-      {/* MODULE G: Government Escalation & Assisted SP4N-LAPOR! */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
-              GOVERNMENT ESCALATION · ASSISTED MANUAL WORKFLOW
-            </p>
-            <h2 className="mt-1 text-xl font-semibold text-[#111214]">
-              Official SP4N-LAPOR! Complaint Preparation
-            </h2>
-            <p className="mt-1 text-sm text-zinc-600 max-w-2xl">
-              ROADWATCH prepares a structured complaint dossier for you to
-              submit independently on SP4N-LAPOR! and lets you record your
-              official ticket number and confirmation screenshot here.
-            </p>
-          </div>
-          <Button
-            type="button"
-            onClick={handlePrepareComplaint}
-            disabled={preparingComplaint}
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            {preparingComplaint
-              ? "Preparing Package..."
-              : latestSubmission
-                ? "Regenerate Complaint Package"
-                : "Prepare Official Complaint Package"}
-          </Button>
-        </div>
-
-        {latestSubmission ? (
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-zinc-200">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Submission State: {latestSubmission.submissionStatus}
-                </span>
-                {latestSubmission.externalTicketNumber ? (
-                  <span className="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 font-mono text-xs font-semibold text-indigo-900">
-                    Ticket: {latestSubmission.externalTicketNumber}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-xs space-y-1">
-                <p>
-                  <strong>Recommended Authority:</strong>{" "}
-                  {latestSubmission.recommendedAuthority}
-                </p>
-                <p className="text-zinc-600">
-                  <strong>Jurisdiction Note:</strong>{" "}
-                  {latestSubmission.authorityUncertaintyNote}
-                </p>
-              </div>
-
-              <pre className="max-h-64 overflow-auto rounded-2xl border border-zinc-200 bg-zinc-950 text-zinc-100 p-4 text-xs leading-relaxed whitespace-pre-wrap font-mono">
-                {formattedText}
-              </pre>
-
-              <div className="flex flex-wrap gap-2">
                 <Button
-                  type="button"
+                  type="submit"
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(formattedText);
-                    setCopiedComplaint(true);
-                    setTimeout(() => setCopiedComplaint(false), 2000);
-                  }}
+                  className="min-h-[36px] px-3 text-xs shrink-0"
+                  disabled={!extraPhoto || uploadingExtra}
                 >
-                  {copiedComplaint ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copy Complaint Text
-                    </>
-                  )}
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {uploadingExtra ? "Uploading..." : "Add Photo"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const blob = new Blob([formattedText], {
-                      type: "text/plain;charset=utf-8",
-                    });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `sp4n-lapor-${incident.incidentNumber}.txt`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Download Dossier
-                </Button>
-                <a
-                  href="https://www.lapor.go.id/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#e11d2e] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#be1222]"
-                >
-                  Open SP4N-LAPOR!
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
+              </form>
+            </Card>
 
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-5 space-y-4">
-              <h3 className="text-base font-semibold text-[#111214]">
-                Record Official Submission Reference
-              </h3>
-              <p className="text-xs text-zinc-600">
-                Official submission is never marked complete without an official
-                ticket number or submission confirmation screenshot.
-              </p>
-
-              {canEditAsReporter ? (
-                <form
-                  onSubmit={(e) =>
-                    handleRecordSubmissionRef(e, latestSubmission.id)
-                  }
-                  className="space-y-3"
-                >
-                  <div>
-                    <label
-                      htmlFor="ticket-ref"
-                      className="block text-xs font-medium text-zinc-700 mb-1"
-                    >
-                      SP4N-LAPOR! Tracking / Ticket ID
-                    </label>
-                    <input
-                      id="ticket-ref"
-                      type="text"
-                      value={ticketNumber}
-                      onChange={(e) => setTicketNumber(e.target.value)}
-                      placeholder="e.g., #LAPOR-2026-88421"
-                      className="rw-input w-full px-3 text-sm font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="submitted-date"
-                      className="block text-xs font-medium text-zinc-700 mb-1"
-                    >
-                      Submission Date
-                    </label>
-                    <input
-                      id="submitted-date"
-                      type="date"
-                      value={submittedDate}
-                      onChange={(e) => setSubmittedDate(e.target.value)}
-                      className="rw-input w-full px-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="proof-screenshot"
-                      className="block text-xs font-medium text-zinc-700 mb-1"
-                    >
-                      Submission Screenshot Proof (optional if ticket provided)
-                    </label>
-                    <input
-                      id="proof-screenshot"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) =>
-                        setProofFile(e.target.files?.[0] ?? null)
-                      }
-                      className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-full file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={savingTicket}
-                    className="w-full"
-                  >
-                    {savingTicket
-                      ? "Saving Reference..."
-                      : "Save Official Ticket & Evidence"}
-                  </Button>
-                </form>
-              ) : (
-                <div className="rounded-xl border border-zinc-200 bg-white p-4 text-xs text-zinc-700 space-y-2">
-                  <div className="flex items-center gap-2 font-semibold text-[#111214]">
-                    <Lock className="h-4 w-4 text-[#e11d2e]" aria-hidden="true" />
-                    Reporter Access Code Required
-                  </div>
-                  <p>
-                    To attach an official SP4N-LAPOR! ticket number or
-                    screenshot to this incident, unlock your report on the Track
-                    portal using your Incident ID and Private Access Code.
+            {/* Right: AI Assessment + Community Validation */}
+            <div className="lg:col-span-5 min-h-0 flex flex-col gap-3 overflow-hidden">
+              <Card className="rw-scroll-panel flex-1 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                    AI VISION ASSESSMENT
                   </p>
-                  <Link
-                    href={`/track?incident=${incident.incidentNumber}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[#e11d2e] underline underline-offset-4"
-                  >
-                    Unlock Report at /track
-                  </Link>
-                </div>
-              )}
-
-              {latestSubmission.authorityResponseNote ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
-                  <strong>Authority Response Recorded:</strong>{" "}
-                  {latestSubmission.authorityResponseNote}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      </Card>
-
-      {/* MODULE I: Before/After Repair Verification & 30/60/90-Day Monitoring */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-6 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-            REPAIR VERIFICATION &amp; AI AUDIT
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#111214]">
-            Submit After-Repair Verification Photo
-          </h2>
-          <p className="mt-1 text-xs text-zinc-600">
-            Upload a current photograph from the same vantage point. Groq Qwen
-            Vision compares before and after evidence and recommends an outcome
-            for human audit.
-          </p>
-
-          <form onSubmit={handleVerifyRepair} className="mt-4 space-y-3">
-            <div>
-              <label
-                htmlFor="repair-after-photo"
-                className="block text-xs font-medium text-zinc-700 mb-1"
-              >
-                Current Road Condition Photo (Required)
-              </label>
-              <input
-                id="repair-after-photo"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setRepairPhoto(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-zinc-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#111214] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="repair-notes"
-                className="block text-xs font-medium text-zinc-700 mb-1"
-              >
-                Repair Observation Notes
-              </label>
-              <input
-                id="repair-notes"
-                type="text"
-                value={repairNotes}
-                onChange={(e) => setRepairNotes(e.target.value)}
-                placeholder="Asphalt patched yesterday, slight edge depression remains..."
-                className="rw-input w-full px-3 text-sm"
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="default"
-              disabled={verifyingRepair || !repairPhoto}
-              className="w-full"
-            >
-              <Camera className="h-4 w-4" aria-hidden="true" />
-              {verifyingRepair
-                ? "Comparing Before & After..."
-                : "Submit Repair Comparison"}
-            </Button>
-          </form>
-
-          {bundle.repairVerifications.length > 0 ? (
-            <div className="mt-6 space-y-4 pt-4 border-t border-zinc-200">
-              {bundle.repairVerifications.map((ver) => (
-                <div
-                  key={ver.id}
-                  className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#111214]">
-                      AI Recommendation:
+                  {latestInitialAi ? (
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {latestInitialAi.modelIdentifier}
                     </span>
-                    <VerificationOutcomeBadge
-                      outcome={ver.aiRecommendedOutcome}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <figure>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/api/media/${ver.beforeMediaId}`}
-                        alt="Before repair"
-                        className="aspect-video w-full rounded-xl object-cover border border-zinc-200"
-                      />
-                      <figcaption className="mt-1 text-[11px] font-mono text-zinc-500">
-                        BEFORE
-                      </figcaption>
-                    </figure>
-                    <figure>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/api/media/${ver.afterMediaId}`}
-                        alt="After claimed repair"
-                        className="aspect-video w-full rounded-xl object-cover border border-zinc-200"
-                      />
-                      <figcaption className="mt-1 text-[11px] font-mono text-zinc-500">
-                        AFTER
-                      </figcaption>
-                    </figure>
-                  </div>
-                  <div className="text-xs text-zinc-700 flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      Human Audit: <strong>{ver.humanDecision}</strong>
-                      {ver.finalOutcome ? ` (${ver.finalOutcome})` : ""}
-                    </span>
-                    {ver.overrideReason ? (
-                      <span className="text-indigo-800">
-                        Reason: {ver.overrideReason}
+                  ) : null}
+                </div>
+                {latestInitialAi ? (
+                  <div className="mt-1.5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-white">
+                        {latestInitialAi.processingStatus === "COMPLETED"
+                          ? `Assessed (${latestInitialAi.evidenceQuality ?? "FAIR"} evidence)`
+                          : "Pending Manual Review"}
                       </span>
+                      {latestInitialAi.confidence !== null ? (
+                        <span className="font-mono text-[11px] text-[#7dd3a7]">
+                          {Math.round(latestInitialAi.confidence * 100)}% conf.
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {latestInitialAi.observations.length > 0 ? (
+                      <ul className="list-disc pl-4 space-y-0.5 text-slate-200">
+                        {latestInitialAi.observations.map((o, i) => (
+                          <li key={i}>{o}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+
+                    {latestInitialAi.limitations.length > 0 ? (
+                      <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
+                        {latestInitialAi.limitations.map((l, i) => (
+                          <li key={i}>{l}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+
+                    {latestInitialAi.overrideReason ? (
+                      <div className="rounded-lg border border-indigo-300/25 bg-indigo-400/10 p-2 text-[11px] text-indigo-50">
+                        <strong>Reviewer Override:</strong>{" "}
+                        {latestInitialAi.overrideReason}
+                      </div>
                     ) : null}
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </Card>
-
-        {/* 30/60/90 Day Monitoring */}
-        <Card className="lg:col-span-6 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-            30 / 60 / 90-DAY PUBLIC MONITORING
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#111214]">
-            Post-Repair Durability Checkpoints
-          </h2>
-          <p className="mt-1 text-xs text-zinc-600">
-            Checkpoints start from the verified repair event. Absence of new
-            reports never proves good condition—only a photographic inspection
-            verifies each milestone.
-          </p>
-
-          {bundle.repairMonitoring.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-xs text-zinc-600">
-              30, 60, and 90-day monitoring checkpoints are automatically
-              scheduled once an authorized reviewer confirms a repair outcome as{" "}
-              <strong>REPAIRED</strong>.
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {bundle.repairMonitoring.map((cp) => (
-                <div
-                  key={cp.id}
-                  className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-                      <span className="font-semibold text-sm text-[#111214]">
-                        Day {cp.checkpointDay} Checkpoint
-                      </span>
-                    </div>
-                    <span className="rounded-full border border-zinc-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold">
-                      {cp.checkpointStatus}
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-600">
-                    Due: {formatShortDate(cp.dueAt)}
-                    {cp.inspectedAt
-                      ? ` · Inspected: ${formatShortDate(cp.inspectedAt)}`
-                      : ""}
+                ) : (
+                  <p className="mt-2 text-xs text-slate-300">
+                    No automated vision assessment recorded yet.
                   </p>
-                  {cp.notes ? (
-                    <p className="text-xs text-zinc-700">{cp.notes}</p>
-                  ) : null}
+                )}
+              </Card>
 
-                  <form
-                    onSubmit={(e) => handleInspectCheckpoint(e, cp.id)}
-                    className="pt-2 border-t border-zinc-200 flex flex-col sm:flex-row gap-2"
-                  >
+              <Card className="shrink-0 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                    COMMUNITY VALIDATION (NO LOGIN)
+                  </p>
+                </div>
+
+                <div className="mt-2 grid grid-cols-4 gap-1.5 text-[11px]">
+                  <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
+                    <span className="block text-[10px] text-slate-400">
+                      Damaged
+                    </span>
+                    <strong className="font-mono text-white">
+                      {bundle.confirmationCounts.STILL_DAMAGED}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
+                    <span className="block text-[10px] text-slate-400">
+                      Worse
+                    </span>
+                    <strong className="font-mono text-white">
+                      {bundle.confirmationCounts.WORSENING}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
+                    <span className="block text-[10px] text-slate-400">
+                      Repaired
+                    </span>
+                    <strong className="font-mono text-white">
+                      {bundle.confirmationCounts.APPEARS_REPAIRED}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.045] border border-white/10 px-2 py-1.5 text-center">
+                    <span className="block text-[10px] text-slate-400">
+                      Flags
+                    </span>
+                    <strong className="font-mono text-white">
+                      {bundle.confirmationCounts.FLAG_INACCURATE +
+                        bundle.confirmationCounts.FLAG_DUPLICATE}
+                    </strong>
+                  </div>
+                </div>
+
+                <form onSubmit={handleCommunitySubmit} className="mt-2.5 space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      id="confirm-type"
+                      aria-label="Community observation"
+                      value={confirmType}
+                      onChange={(e) =>
+                        setConfirmType(e.target.value as ConfirmationType)
+                      }
+                      className="rw-select min-h-[36px] px-2.5 text-xs"
+                    >
+                      {(Object.keys(CONFIRMATION_LABELS) as ConfirmationType[]).map(
+                        (k) => (
+                          <option key={k} value={k}>
+                            {CONFIRMATION_LABELS[k]}
+                          </option>
+                        )
+                      )}
+                    </select>
                     <input
+                      id="confirm-note"
+                      type="text"
+                      aria-label="Field note"
+                      maxLength={500}
+                      value={confirmNote}
+                      onChange={(e) => setConfirmNote(e.target.value)}
+                      placeholder="Optional field note..."
+                      className="rw-input min-h-[36px] px-2.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <input
+                      id="confirm-photo"
                       type="file"
-                      aria-label={`Upload Day ${cp.checkpointDay} inspection photo`}
+                      aria-label="Supporting confirmation photo"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={(e) =>
-                        setCheckpointFiles((prev) => ({
-                          ...prev,
-                          [cp.id]: e.target.files?.[0] ?? null,
-                        }))
+                        setConfirmPhoto(e.target.files?.[0] ?? null)
                       }
-                      className="text-xs text-zinc-700 file:mr-2 file:rounded-full file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-                    />
-                    <input
-                      type="text"
-                      aria-label={`Notes for Day ${cp.checkpointDay}`}
-                      placeholder="Inspection note..."
-                      value={checkpointNotes[cp.id] ?? ""}
-                      onChange={(e) =>
-                        setCheckpointNotes((prev) => ({
-                          ...prev,
-                          [cp.id]: e.target.value,
-                        }))
-                      }
-                      className="rw-input flex-1 px-3 text-xs min-h-[38px]"
+                      className="flex-1 min-w-0 text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold"
                     />
                     <Button
                       type="submit"
                       size="sm"
-                      disabled={submittingCheckpointId === cp.id}
+                      disabled={confirming}
+                      className="min-h-[36px] px-3.5 text-xs shrink-0"
                     >
-                      {submittingCheckpointId === cp.id
-                        ? "Checking..."
-                        : "Inspect"}
+                      <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      {confirming ? "Saving..." : "Confirm"}
                     </Button>
-                  </form>
+                  </div>
+                </form>
+              </Card>
+            </div>
+          </div>
+        ) : null}
+
+        {activeTab === "escalation" ? (
+          <div className="rw-scroll-panel lg:overflow-hidden grid h-full min-h-0 grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Left: Dossier Prep & Preview */}
+            <Card className="lg:col-span-7 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#ff8a8d]">
+                    GOVERNMENT ESCALATION · SP4N-LAPOR!
+                  </p>
+                  <h2 className="text-sm sm:text-base font-semibold text-white">
+                    Official Complaint Dossier
+                  </h2>
                 </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Immutable Status History */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-              AUDIT TRAIL
-            </p>
-            <h2 className="mt-1 text-lg font-semibold text-[#111214]">
-              Immutable Status History
-            </h2>
-          </div>
-          <ShieldCheck className="h-5 w-5 text-zinc-400" aria-hidden="true" />
-        </div>
-
-        <ol className="mt-5 space-y-4 border-l-2 border-zinc-200 pl-5">
-          {bundle.statusHistory.map((h) => (
-            <li key={h.id} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-[#111214]"
-              />
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono text-zinc-500">
-                  {formatDateTime(h.createdAt)}
-                </span>
-                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-800">
-                  {STATUS_LABELS[h.toStatus]}
-                </span>
-                <span className="font-mono text-[11px] text-zinc-500">
-                  by {h.changedByType}
-                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-[36px] px-3.5 text-xs"
+                  onClick={handlePrepareComplaint}
+                  disabled={preparingComplaint}
+                >
+                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  {preparingComplaint
+                    ? "Preparing..."
+                    : latestSubmission
+                      ? "Regenerate Dossier"
+                      : "Prepare Complaint Package"}
+                </Button>
               </div>
-              <p className="mt-1 text-sm text-zinc-700">{h.reason}</p>
-            </li>
-          ))}
-        </ol>
-      </Card>
 
-      {bundle.duplicateSuggestions.length > 0 ? (
-        <Card className="border-amber-200 bg-amber-50/70 p-6">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
-            <div>
-              <h2 className="text-sm font-semibold text-[#111214]">
-                Nearby Duplicate Candidates Detected
-              </h2>
-              <ul className="mt-2 space-y-1 text-xs text-zinc-700">
-                {bundle.duplicateSuggestions.map((d) => (
-                  <li key={d.id}>
-                    Candidate {d.candidateIncidentNumber ?? d.candidateIncidentId}{" "}
-                    ({d.distanceMeters}m away, similarity{" "}
-                    {Math.round(d.similarityScore * 100)}%) — Status:{" "}
-                    <strong>{d.resolutionStatus}</strong>
-                  </li>
-                ))}
-              </ul>
+              {latestSubmission ? (
+                <div className="flex-1 min-h-0 flex flex-col gap-2.5 pt-3 overflow-hidden">
+                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-[11px] uppercase text-slate-300">
+                      State: <strong>{latestSubmission.submissionStatus}</strong>
+                    </span>
+                    {latestSubmission.externalTicketNumber ? (
+                      <span className="rounded-full bg-indigo-400/10 border border-indigo-300/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-100">
+                        Ticket: {latestSubmission.externalTicketNumber}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="shrink-0 rounded-xl border border-white/12 bg-white/[0.045] p-3 text-xs space-y-0.5">
+                    <p>
+                      <strong>Authority:</strong>{" "}
+                      {latestSubmission.recommendedAuthority}
+                    </p>
+                    <p className="text-slate-400 text-[11px]">
+                      {latestSubmission.authorityUncertaintyNote}
+                    </p>
+                  </div>
+
+                  <pre className="rw-scroll-panel flex-1 rounded-xl border border-white/12 bg-black/40 text-slate-100 p-3 text-xs leading-relaxed whitespace-pre-wrap font-mono">
+                    {formattedText}
+                  </pre>
+
+                  <div className="shrink-0 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-[34px] text-xs"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(formattedText);
+                        setCopiedComplaint(true);
+                        setTimeout(() => setCopiedComplaint(false), 2000);
+                      }}
+                    >
+                      {copiedComplaint ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copy Text
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-[34px] text-xs"
+                      onClick={() => {
+                        const blob = new Blob([formattedText], {
+                          type: "text/plain;charset=utf-8",
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `sp4n-lapor-${incident.incidentNumber}.txt`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Download
+                    </Button>
+                    <a
+                      href="https://www.lapor.go.id/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#ff5a5f] px-4 text-xs font-semibold text-white hover:bg-[#b31220]"
+                    >
+                      Open SP4N-LAPOR!
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 flex items-center justify-center text-center p-6">
+                  <p className="max-w-md text-xs sm:text-sm text-slate-300">
+                    Click <strong>Prepare Complaint Package</strong> above to
+                    generate a structured SP4N-LAPOR! complaint dossier with GPS
+                    coordinates, severity assessment, and evidence URLs.
+                  </p>
+                </div>
+              )}
+            </Card>
+
+            {/* Right: Record Ticket Reference */}
+            <Card className="lg:col-span-5 min-h-0 flex flex-col justify-between rounded-2xl p-4 overflow-hidden">
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-sm sm:text-base font-semibold text-white">
+                    Record Official Submission Reference
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Official escalation is marked complete once an official
+                    ticket ID or confirmation screenshot is logged.
+                  </p>
+                </div>
+
+                {latestSubmission ? (
+                  canEditAsReporter ? (
+                    <form
+                      onSubmit={(e) =>
+                        handleRecordSubmissionRef(e, latestSubmission.id)
+                      }
+                      className="space-y-3"
+                    >
+                      <div>
+                        <label
+                          htmlFor="ticket-ref"
+                          className="block text-xs font-medium text-slate-200 mb-1"
+                        >
+                          SP4N-LAPOR! Tracking / Ticket ID
+                        </label>
+                        <input
+                          id="ticket-ref"
+                          type="text"
+                          value={ticketNumber}
+                          onChange={(e) => setTicketNumber(e.target.value)}
+                          placeholder="e.g., #LAPOR-2026-88421"
+                          className="rw-input w-full px-3 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="submitted-date"
+                          className="block text-xs font-medium text-slate-200 mb-1"
+                        >
+                          Submission Date
+                        </label>
+                        <input
+                          id="submitted-date"
+                          type="date"
+                          value={submittedDate}
+                          onChange={(e) => setSubmittedDate(e.target.value)}
+                          className="rw-input w-full px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="proof-screenshot"
+                          className="block text-xs font-medium text-slate-200 mb-1"
+                        >
+                          Screenshot Proof (optional if ticket provided)
+                        </label>
+                        <input
+                          id="proof-screenshot"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) =>
+                            setProofFile(e.target.files?.[0] ?? null)
+                          }
+                          className="block w-full text-xs text-slate-200 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={savingTicket}
+                        className="w-full"
+                      >
+                        {savingTicket
+                          ? "Saving Reference..."
+                          : "Save Official Ticket & Evidence"}
+                      </Button>
+                    </form>
+                  ) : (
+                    <div className="rounded-xl border border-white/12 glass p-4 text-xs text-slate-200 space-y-2">
+                      <div className="flex items-center gap-2 font-semibold text-white">
+                        <Lock
+                          className="h-4 w-4 text-[#ff8a8d]"
+                          aria-hidden="true"
+                        />
+                        Reporter Access Code Required
+                      </div>
+                      <p>
+                        Unlock your report on the Track portal using your
+                        Incident ID and Private Access Code to attach an
+                        official SP4N-LAPOR! ticket number.
+                      </p>
+                      <Link
+                        href={`/track?incident=${incident.incidentNumber}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#ff8a8d] underline underline-offset-4"
+                      >
+                        Unlock Report at /track
+                      </Link>
+                    </div>
+                  )
+                ) : (
+                  <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4 text-xs text-slate-400">
+                    Prepare the official complaint package first to unlock
+                    ticket reference logging.
+                  </div>
+                )}
+
+                {latestSubmission?.authorityResponseNote ? (
+                  <div className="rounded-xl border border-emerald-300/25 bg-emerald-400/10 p-3 text-xs text-emerald-50">
+                    <strong>Authority Response Recorded:</strong>{" "}
+                    {latestSubmission.authorityResponseNote}
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+          </div>
+        ) : null}
+
+        {activeTab === "repair" ? (
+          <div className="rw-scroll-panel lg:overflow-hidden grid h-full min-h-0 grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Left: After-Repair Verification */}
+            <Card className="lg:col-span-6 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
+              <div className="shrink-0">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                  REPAIR VERIFICATION &amp; AI AUDIT
+                </p>
+                <h2 className="text-sm sm:text-base font-semibold text-white">
+                  Before / After Repair Audit
+                </h2>
+              </div>
+
+              <form
+                onSubmit={handleVerifyRepair}
+                className="shrink-0 mt-2.5 pb-3 border-b border-white/10 space-y-2"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    id="repair-after-photo"
+                    type="file"
+                    aria-label="Current road condition photo"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => setRepairPhoto(e.target.files?.[0] ?? null)}
+                    className="block w-full text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-white"
+                  />
+                  <input
+                    id="repair-notes"
+                    type="text"
+                    aria-label="Repair observation notes"
+                    value={repairNotes}
+                    onChange={(e) => setRepairNotes(e.target.value)}
+                    placeholder="Asphalt patched, edge depression..."
+                    className="rw-input min-h-[36px] px-3 text-xs"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={verifyingRepair || !repairPhoto}
+                  className="w-full min-h-[36px] text-xs"
+                >
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                  {verifyingRepair
+                    ? "Comparing Before & After..."
+                    : "Submit After-Repair Comparison"}
+                </Button>
+              </form>
+
+              <div className="rw-scroll-panel flex-1 pt-3 space-y-3">
+                {bundle.repairVerifications.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6">
+                    No after-repair photo comparisons submitted yet.
+                  </p>
+                ) : (
+                  bundle.repairVerifications.map((ver) => (
+                    <div
+                      key={ver.id}
+                      className="rounded-xl border border-white/12 bg-white/[0.045] p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-white">
+                          AI Recommendation
+                        </span>
+                        <VerificationOutcomeBadge
+                          outcome={ver.aiRecommendedOutcome}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <figure>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/media/${ver.beforeMediaId}`}
+                            alt="Before repair"
+                            className="aspect-video w-full rounded-lg object-cover border border-white/12"
+                          />
+                          <figcaption className="mt-0.5 text-[10px] font-mono text-slate-400">
+                            BEFORE
+                          </figcaption>
+                        </figure>
+                        <figure>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/media/${ver.afterMediaId}`}
+                            alt="After claimed repair"
+                            className="aspect-video w-full rounded-lg object-cover border border-white/12"
+                          />
+                          <figcaption className="mt-0.5 text-[10px] font-mono text-slate-400">
+                            AFTER
+                          </figcaption>
+                        </figure>
+                      </div>
+                      <div className="text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-1">
+                        <span>
+                          Human Audit: <strong>{ver.humanDecision}</strong>
+                          {ver.finalOutcome ? ` (${ver.finalOutcome})` : ""}
+                        </span>
+                        {ver.overrideReason ? (
+                          <span className="text-indigo-200">
+                            {ver.overrideReason}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+
+            {/* Right: 30/60/90 Day Monitoring */}
+            <Card className="lg:col-span-6 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
+              <div className="shrink-0 pb-2.5 border-b border-white/10">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                  30 / 60 / 90-DAY PUBLIC MONITORING
+                </p>
+                <h2 className="text-sm sm:text-base font-semibold text-white">
+                  Post-Repair Durability Checkpoints
+                </h2>
+              </div>
+
+              <div className="rw-scroll-panel flex-1 pt-3 space-y-2.5">
+                {bundle.repairMonitoring.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-white/20 bg-white/[0.045] p-6 text-center text-xs text-slate-300">
+                    30, 60, and 90-day checkpoints are scheduled automatically
+                    once an authorized reviewer confirms a repair as{" "}
+                    <strong>REPAIRED</strong>.
+                  </div>
+                ) : (
+                  bundle.repairMonitoring.map((cp) => (
+                    <div
+                      key={cp.id}
+                      className="rounded-xl border border-white/12 bg-white/[0.045] p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Clock
+                            className="h-3.5 w-3.5 text-slate-400"
+                            aria-hidden="true"
+                          />
+                          <span className="font-semibold text-xs text-white">
+                            Day {cp.checkpointDay} Checkpoint
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            Due {formatShortDate(cp.dueAt)}
+                          </span>
+                        </div>
+                        <span className="rounded-full border border-white/20 glass px-2 py-0.5 font-mono text-[10px] font-semibold">
+                          {cp.checkpointStatus}
+                        </span>
+                      </div>
+                      {cp.notes ? (
+                        <p className="text-[11px] text-slate-200">{cp.notes}</p>
+                      ) : null}
+
+                      <form
+                        onSubmit={(e) => handleInspectCheckpoint(e, cp.id)}
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1.5 border-t border-white/10"
+                      >
+                        <input
+                          type="file"
+                          aria-label={`Upload Day ${cp.checkpointDay} inspection photo`}
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) =>
+                            setCheckpointFiles((prev) => ({
+                              ...prev,
+                              [cp.id]: e.target.files?.[0] ?? null,
+                            }))
+                          }
+                          className="max-w-[180px] text-[11px] text-slate-200 file:mr-2 file:rounded-full file:border-0 file:bg-white/10 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-white"
+                        />
+                        <input
+                          type="text"
+                          aria-label={`Notes for Day ${cp.checkpointDay}`}
+                          placeholder="Inspection note..."
+                          value={checkpointNotes[cp.id] ?? ""}
+                          onChange={(e) =>
+                            setCheckpointNotes((prev) => ({
+                              ...prev,
+                              [cp.id]: e.target.value,
+                            }))
+                          }
+                          className="rw-input min-h-[34px] flex-1 px-2.5 text-xs"
+                        />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          className="min-h-[34px] px-3 text-xs shrink-0"
+                          disabled={submittingCheckpointId === cp.id}
+                        >
+                          {submittingCheckpointId === cp.id
+                            ? "Checking..."
+                            : "Inspect"}
+                        </Button>
+                      </form>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+          </div>
+        ) : null}
+
+        {activeTab === "audit" ? (
+          <div className="rw-scroll-panel lg:overflow-hidden grid h-full min-h-0 grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Left: Immutable Status History */}
+            <Card className="lg:col-span-8 min-h-0 flex flex-col rounded-2xl p-4 overflow-hidden">
+              <div className="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                    AUDIT TRAIL
+                  </p>
+                  <h2 className="text-sm sm:text-base font-semibold text-white">
+                    Immutable Status History
+                  </h2>
+                </div>
+                <ShieldCheck
+                  className="h-4 w-4 text-slate-500"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="rw-scroll-panel flex-1 pt-3 pl-2">
+                <ol className="space-y-3 border-l-2 border-white/12 pl-4">
+                  {bundle.statusHistory.map((h) => (
+                    <li key={h.id} className="relative">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[22px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#060a08]"
+                      />
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="font-mono text-slate-400">
+                          {formatDateTime(h.createdAt)}
+                        </span>
+                        <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-semibold text-slate-100">
+                          {STATUS_LABELS[h.toStatus]}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400">
+                          by {h.changedByType}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-200">{h.reason}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </Card>
+
+            {/* Right: Description & Nearby Duplicates */}
+            <div className="lg:col-span-4 min-h-0 flex flex-col gap-3 overflow-hidden">
+              <Card className="rounded-2xl p-4 space-y-2">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                  INCIDENT DETAILS
+                </p>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {incident.description ||
+                    "No extra narrative description provided by the anonymous reporter."}
+                </p>
+                <div className="pt-2 border-t border-white/10 text-[11px] text-slate-400 space-y-1">
+                  {incident.roadName ? (
+                    <p>
+                      <strong className="text-slate-200">Road:</strong>{" "}
+                      {incident.roadName}
+                    </p>
+                  ) : null}
+                  {incident.municipality ? (
+                    <p>
+                      <strong className="text-slate-200">Area:</strong>{" "}
+                      {incident.municipality}
+                    </p>
+                  ) : null}
+                  <p className="font-mono">
+                    {formatCoords(incident.latitude, incident.longitude)}
+                  </p>
+                </div>
+              </Card>
+
+              <Card className="rw-scroll-panel flex-1 rounded-2xl border-amber-300/20 p-4">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle
+                    className="h-4 w-4 text-amber-300 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-xs font-semibold text-white">
+                    Duplicate Candidates ({bundle.duplicateSuggestions.length})
+                  </h3>
+                </div>
+                {bundle.duplicateSuggestions.length === 0 ? (
+                  <p className="mt-2 text-xs text-slate-400">
+                    No nearby duplicate candidates detected within spatial radius.
+                  </p>
+                ) : (
+                  <ul className="mt-2.5 space-y-2 text-xs text-slate-200">
+                    {bundle.duplicateSuggestions.map((d) => (
+                      <li
+                        key={d.id}
+                        className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
+                      >
+                        <div className="font-mono font-semibold text-white">
+                          {d.candidateIncidentNumber ?? d.candidateIncidentId}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {d.distanceMeters}m away ·{" "}
+                          {Math.round(d.similarityScore * 100)}% match ·{" "}
+                          <strong>{d.resolutionStatus}</strong>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
             </div>
           </div>
-        </Card>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

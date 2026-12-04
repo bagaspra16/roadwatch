@@ -9,17 +9,19 @@ export const metadata: Metadata = {
 
 export default function ReportPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8">
-      <div className="mb-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-[#e11d2e]">
-          NO ACCOUNT REQUIRED · ANONYMOUS SUBMISSION
-        </p>
-        <h1 className="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight text-[#111214]">
-          Report Road Damage
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-zinc-600">
-          Capture a photograph, confirm the location, and receive a persistent
-          Incident ID and private recovery access code immediately.
+    <div className="app-shell max-w-7xl">
+      <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="eyebrow text-[#ff8a8d]">
+            No account required · anonymous submission
+          </p>
+          <h1 className="display-font text-2xl sm:text-3xl tracking-tight text-white leading-tight">
+            Report Road Damage
+          </h1>
+        </div>
+        <p className="hidden md:block max-w-md text-right text-xs text-slate-400">
+          Capture a photo, pin the location on OpenStreetMap, and receive your
+          Incident ID &amp; Private Access Code immediately.
         </p>
       </div>
 
